@@ -4,4 +4,7 @@
 window.CONFIG = {
   SUPABASE_URL: 'https://jspiirvyaphxprrzhqbu.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzcGlpcnZ5YXBoeHBycnpocWJ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwNzk2NDksImV4cCI6MjEwODY1NTY0OX0.njylxka4vjjjHk11GTl5iuxuRLjNmDH9ecn8Rg1FGHk',
+  // Cloudflare Turnstile (opcional): clave pública del sitio. Si se completa, el ingreso por código
+  // exige la verificación anti-bots (hay que activar también "Captcha" en Supabase → Authentication).
+  TURNSTILE_SITEKEY: '',
 };

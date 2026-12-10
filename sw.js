@@ -1,7 +1,7 @@
 // Service worker: guarda la "cáscara" de la app para que abra rápido.
 // Los datos (Supabase) siempre se piden en vivo: nunca se muestra stock viejo.
-const CACHE = 'insumos-web-v21';
-const CASCARA = ['./', 'index.html', 'app.js', 'config.js', 'styles.css', 'manifest.webmanifest',
+const CACHE = 'insumos-web-v22';
+const CASCARA = ['./', 'index.html', 'app.js', 'reservas.js', 'ingreso.js', 'config.js', 'styles.css', 'manifest.webmanifest',
   'vendor/supabase.js', 'vendor/qrcode.js', 'icons/icon-192.png'];
 
 self.addEventListener('install', (ev) => {

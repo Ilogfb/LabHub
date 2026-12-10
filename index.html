@@ -50,6 +50,11 @@
       main { padding-top: 0 !important; }
     }
     input[type=number]::-webkit-inner-spin-button { opacity: .4; }
+    /* Colaboradores y estudiantes: solo Reservas */
+    html[data-rol="colaborador"] [data-nav]:not([data-nav="reservas"]),
+    html[data-rol="estudiante"] [data-nav]:not([data-nav="reservas"]),
+    html[data-rol="colaborador"] #estado-conexion, html[data-rol="estudiante"] #estado-conexion { display: none !important; }
+    html[data-rol="colaborador"] nav.fixed, html[data-rol="estudiante"] nav.fixed { grid-template-columns: 1fr; }
   </style>
 </head>
 <body class="overflow-x-hidden bg-slate-50 text-slate-900 antialiased">
@@ -74,6 +79,7 @@
         <a href="#equipos" data-nav="equipos" class="nav-link whitespace-nowrap rounded px-2 py-1.5 text-sm font-medium text-white hover:bg-white/15 lg:px-3">Equipos</a>
         <a href="#historial" data-nav="historial" class="nav-link whitespace-nowrap rounded px-2 py-1.5 text-sm font-medium text-white hover:bg-white/15 lg:px-3">Historial</a>
         <a href="#reportes" data-nav="reportes" class="nav-link whitespace-nowrap rounded px-2 py-1.5 text-sm font-medium text-white hover:bg-white/15 lg:px-3">Reportes</a>
+        <a href="#reservas" data-nav="reservas" class="nav-link whitespace-nowrap rounded px-2 py-1.5 text-sm font-medium text-white hover:bg-white/15 lg:px-3">Reservas</a>
       </nav>
 
       <a id="estado-conexion" href="#historial" title="Usuarios conectados" class="ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-2.5 py-1 text-xs text-white">
@@ -387,6 +393,8 @@
     </section>
 
     <!-- ============ VISTA: REPORTES ============ -->
+    <section data-vista="reservas" class="hidden"><div id="reservas-raiz"></div></section>
+
     <section data-vista="reportes" class="hidden">
       <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div class="min-w-0">
@@ -552,7 +560,7 @@
   </main>
 
   <!-- ============ NAVEGACIÓN MÓVIL ============ -->
-  <nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-slate-200 bg-superficie pb-[env(safe-area-inset-bottom)] print:hidden md:hidden tactil:grid">
+  <nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-slate-200 bg-superficie pb-[env(safe-area-inset-bottom)] print:hidden md:hidden tactil:grid">
     <a href="#panel" data-nav="panel" class="nav-link flex min-w-0 flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500">
       <span class="nav-pill rounded-full px-2.5 py-1"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 13h6V4H4v9zm0 7h6v-5H4v5zm10 0h6v-9h-6v9zm0-16v5h6V4h-6z"/></svg></span>
       Panel
@@ -576,6 +584,10 @@
     <a href="#reportes" data-nav="reportes" class="nav-link flex min-w-0 flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500">
       <span class="nav-pill rounded-full px-2.5 py-1"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span>
       Reportes
+    </a>
+    <a href="#reservas" data-nav="reservas" class="nav-link flex min-w-0 flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500">
+      <span class="nav-pill rounded-full px-2.5 py-1"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path stroke-linecap="round" d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+      Reservas
     </a>
   </nav>
 
@@ -1008,9 +1020,9 @@
         <div>
           <label for="inv-rol" class="mb-1 block text-sm font-medium">Rol</label>
           <select id="inv-rol" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:border-marca-500 focus:outline-none">
-            <option value="invitado">Invitado — solo consulta</option>
-            <option value="operador" selected>Operador — registra consumos y préstamos (con revisión)</option>
-            <option value="admin">Administrador — todo</option>
+            <option value="estudiante">Estudiante — reserva turnos y equipos</option>
+            <option value="colaborador" selected>Colaborador — reserva turnos y equipos</option>
+            <option value="admin">Administrador — todo y aprueba reservas</option>
           </select>
         </div>
         <fieldset class="space-y-2">
@@ -1251,6 +1263,31 @@
       <div class="text-center text-xs">
         <button id="btn-olvide" type="button" class="font-medium text-marca-700 hover:underline">¿Olvidaste tu contraseña?</button>
       </div>
+      <div class="border-t border-slate-200 pt-4 text-center">
+        <button id="btn-modo-codigo" type="button" class="w-full rounded-lg border border-marca-300 px-4 py-2.5 text-sm font-semibold text-marca-700 hover:bg-marca-50">Ingresar con código por correo</button>
+        <p class="mt-1 text-xs text-slate-500">Para docentes, colaboradores y estudiantes (@utec.edu.uy / @estudiantes.utec.edu.uy)</p>
+      </div>
+    </form>
+    <!-- Ingreso por código de un solo uso (sin contraseña) -->
+    <form id="form-codigo" class="mx-auto mt-8 hidden w-full max-w-sm space-y-4 px-4" novalidate>
+      <div id="cod-paso1" class="space-y-4">
+        <div>
+          <label for="cod-email" class="mb-1 block text-sm font-medium">Correo institucional</label>
+          <input id="cod-email" type="email" autocomplete="email" required placeholder="nombre@utec.edu.uy" class="w-full rounded-lg border border-slate-300 bg-superficie px-3 py-2.5 text-base focus:border-marca-500 focus:outline-none focus:ring-1 focus:ring-marca-500" />
+        </div>
+        <div id="cod-captcha"></div>
+        <button id="cod-enviar" type="submit" class="w-full rounded-lg bg-marca-500 px-4 py-3 text-base font-semibold text-white hover:bg-marca-600 disabled:opacity-60">Enviarme un código</button>
+      </div>
+      <div id="cod-paso2" class="hidden space-y-4">
+        <p id="cod-aviso" class="rounded-lg bg-marca-50 px-3 py-2 text-sm text-marca-900"></p>
+        <div>
+          <label for="cod-codigo" class="mb-1 block text-sm font-medium">Código</label>
+          <input id="cod-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" class="w-full rounded-lg border border-slate-300 bg-superficie px-3 py-2.5 text-center text-xl tracking-widest focus:border-marca-500 focus:outline-none focus:ring-1 focus:ring-marca-500" />
+        </div>
+        <button id="cod-verificar" type="button" class="w-full rounded-lg bg-marca-500 px-4 py-3 text-base font-semibold text-white hover:bg-marca-600 disabled:opacity-60">Ingresar</button>
+      </div>
+      <p id="cod-error" class="hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"></p>
+      <div class="text-center text-xs"><button id="btn-modo-clave" type="button" class="font-medium text-marca-700 hover:underline">Ingresar con contraseña</button></div>
     </form>
     <p class="mx-auto mt-6 max-w-sm px-4 text-center text-xs text-slate-400">Desarrollado por Tecnólogo <span class="font-medium">Richard Castro</span></p>
   </div>
@@ -1270,5 +1307,7 @@
 
   <div id="tooltip-grafico" role="tooltip" class="pointer-events-none fixed left-0 top-0 z-50 hidden max-w-[16rem] rounded-lg bg-tinta px-2.5 py-1.5 text-xs leading-snug text-white shadow-lg"></div>
   <script src="app.js"></script>
+  <script src="reservas.js"></script>
+  <script src="ingreso.js"></script>
 </body>
 </html>

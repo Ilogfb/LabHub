@@ -500,6 +500,15 @@ const ESTILO_ESTADO = {
 
 async function cargarDatos() {
   try {
+    // Colaboradores y estudiantes: solo Reservas, sin pedir datos del inventario.
+    estado.perfiles = await datos.perfiles().catch(() => estado.perfiles);
+    if (soloReservas()) {
+      estado.pendientes = [];
+      aplicarRol();
+      mostrarVista();
+      window.cargarReservas?.();   // si reservas.js todavía no cargó, se encarga él al iniciar
+      return;
+    }
     const [insumos, movimientos] = await Promise.all([
       datos.insumos(),
       datos.movimientos(30),
@@ -530,7 +539,7 @@ async function cargarDatos() {
 }
 
 // ---------- Navegación por pestañas (hash) ----------
-const VISTAS = ['panel', 'consumo', 'insumos', 'equipos', 'historial', 'reportes'];
+const VISTAS = ['panel', 'consumo', 'insumos', 'equipos', 'historial', 'reportes', 'reservas'];
 
 let equipoPendiente = null;   // id que llegó por QR, se abre al tener los datos
 
@@ -547,7 +556,8 @@ function mostrarVista() {
     history.replaceState(null, '', location.pathname + '#equipos');
     abrirEquipoPendiente();
   }
-  const actual = VISTAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'panel';
+  let actual = VISTAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'panel';
+  if (soloReservas()) actual = 'reservas';
   $$('[data-vista]').forEach((s) => s.classList.toggle('hidden', s.dataset.vista !== actual));
   $$('[data-nav]').forEach((a) =>
     a.dataset.nav === actual ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'),
@@ -2834,11 +2844,11 @@ mediaOscuro.addEventListener('change', () => { if (temaElegido() === 'auto') apl
 aplicarTema();
 
 
-// ---------- Roles: administrador, operador e invitado ----------
+// ---------- Roles: administrador, colaborador y estudiante (becario se suma acá) ----------
 const ROLES = {
   admin:    { texto: 'Administrador', estilo: 'bg-marca-50 text-marca-800 ring-1 ring-marca-200' },
-  operador: { texto: 'Operador',      estilo: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' },
-  invitado: { texto: 'Invitado',      estilo: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200' },
+  colaborador: { texto: 'Colaborador', estilo: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' },
+  estudiante:  { texto: 'Estudiante',  estilo: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200' },
 };
 function miRol() {
   const p = miPerfil();
@@ -2847,7 +2857,9 @@ function miRol() {
   return p.rol || 'admin';   // sin la migración de roles (base vieja), todos pueden todo como antes
 }
 const esAdmin = () => miRol() === 'admin';
-const puedeOperar = () => ['admin', 'operador'].includes(miRol());
+const puedeOperar = () => miRol() === 'admin';
+// Colaboradores y estudiantes solo usan Reservas (la base no les deja ver el inventario).
+const soloReservas = () => !['', 'admin', 'inactivo'].includes(miRol());
 
 function aplicarRol() {
   const rol = miRol();
@@ -2855,10 +2867,7 @@ function aplicarRol() {
   else delete document.documentElement.dataset.rol;
   const aviso = $('#aviso-rol');
   const textos = {
-    invitado: 'Estás en <strong>modo consulta</strong> (rol Invitado): podés ver todo, pero no registrar ni modificar.',
     inactivo: 'Tu usuario está <strong>desactivado</strong>. Pedile a un administrador del laboratorio que lo reactive.',
-    operador: estado.movimientos.some((m) => m.revision === 'pendiente' && m.usuario_id === estado.usuario?.id)
-      ? 'Tus consumos y préstamos quedan <strong>pendientes de revisión</strong> hasta que un administrador los aprueba. El stock se descuenta igual.' : '',
   };
   aviso.innerHTML = textos[rol] || '';
   aviso.classList.toggle('hidden', !aviso.innerHTML);
@@ -2870,11 +2879,11 @@ function aplicarRol() {
 // Usuarios y roles (solo administradores)
 const modalRoles = $('#modal-roles');
 function renderRoles() {
-  const orden = { admin: 0, operador: 1, invitado: 2 };
+  const orden = { admin: 0, colaborador: 1, estudiante: 2 };
   const lista = [...estado.perfiles].sort((x, y) => (x.activo === false) - (y.activo === false) || (orden[x.rol] ?? 3) - (orden[y.rol] ?? 3)
     || String(x.nombre || x.email).localeCompare(String(y.nombre || y.email)));
   const cuenta = (r) => estado.perfiles.filter((p) => p.rol === r && p.activo !== false).length;
-  $('#roles-resumen').textContent = `${plural(cuenta('admin'), 'administrador', 'administradores')} · ${plural(cuenta('operador'), 'operador', 'operadores')} · ${plural(cuenta('invitado'), 'invitado', 'invitados')}`;
+  $('#roles-resumen').textContent = `${plural(cuenta('admin'), 'administrador', 'administradores')} · ${plural(cuenta('colaborador'), 'colaborador', 'colaboradores')} · ${plural(cuenta('estudiante'), 'estudiante', 'estudiantes')}`;
   $('#cu-roles-pendientes').textContent = estado.pendientes.length ? `${estado.pendientes.length} pendientes de revisión` : '';
   $('#lista-roles').innerHTML = lista.map((p) => {
     const yo = p.id === estado.usuario?.id;

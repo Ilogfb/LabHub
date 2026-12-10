@@ -24,7 +24,8 @@ Funciona desde PC y celular, en cualquier red, y se instala en el celular como a
 | `supabase/08-rollos.sql` | Supabase | Seguimiento por rollo (film, cintas): entradas, consumo por pesada (ejecutar después de `07`) |
 | `supabase/09-alarma-quiebre.sql` | Supabase | Alarma de quiebre: consumo promedio, demora del proveedor, punto de pedido (ejecutar después de `08`) |
 | `supabase/10-moneda.sql` | Supabase | Precios en pesos o dólares y tipo de cambio (ejecutar después de `09`) |
-| `supabase/11-roles.sql` | Supabase | Roles (administrador, operador, invitado), revisión y anulación (ejecutar después de `10`) |
+| `supabase/11-roles.sql` | Supabase | Roles iniciales, revisión y anulación (los roles finales los define el `12`) (ejecutar después de `10`) |
+| `supabase/12-reservas.sql` | Supabase | Roles al estilo TAB (administrador, colaborador, estudiante), usuarios previstos y reservas (ejecutar después de `11`) |
 | `supabase/functions/invitar/` | Supabase | Función para invitar usuarios desde la app (Edge Function `invitar`) |
 
 La clave `anon` es pública por diseño. La seguridad la dan las reglas de la base:
@@ -55,16 +56,39 @@ sin sesión iniciada no se puede leer ni modificar nada, y el registro público 
 
 | Rol | Qué puede hacer |
 |---|---|
-| **Administrador** | Todo: catálogo, precios, rollos, tipo de cambio, fotos; aprobar y anular registros; invitar, cambiar roles y desactivar usuarios. |
-| **Operador** | Registrar consumos, préstamos y devoluciones. Quedan **pendientes de revisión** (el stock se descuenta al instante igual). |
-| **Invitado** | Solo consulta. |
+| **Administrador** (encargado del laboratorio y asistente) | Todo: inventario, precios, rollos, equipos, usuarios y roles; aprobar y anular registros; **aprobar reservas**. |
+| **Colaborador** (`@utec.edu.uy`) | Reservar turnos del laboratorio y equipos. No ve el inventario. |
+| **Estudiante** (`@estudiantes.utec.edu.uy`) | Igual que el colaborador. |
+
+Más adelante se suma **becario**: agregarlo a `ROLES_VALIDOS` en `supabase/12-reservas.sql` (restricción de `perfiles.rol` y `cambiar_rol`) y a `ROLES` en `app.js`.
 
 - Los permisos los controla la base (políticas de seguridad en Supabase), no solo la pantalla.
-- **Pendientes de revisión** (Panel, solo administradores): *Aprobar* confirma; *Anular* revierte (vuelve el stock y el peso del rollo, o se libera el equipo). También se puede anular desde *Últimos consumos* o desde *Recibir devolución*.
+- **Ingreso:** administradores con contraseña; colaboradores y estudiantes con un **código por correo** (sin contraseña). El dominio institucional se valida en la base. Si se completa `TURNSTILE_SITEKEY` en `config.js` (y se activa Captcha en Supabase), se exige verificación anti-bots.
+- **Usuarios previstos:** un administrador puede cargar correo, nombre y rol antes del primer ingreso (tabla `usuarios_previstos`); al entrar por primera vez la persona recibe ese rol.
+- **Pendientes de revisión** (Panel, solo administradores): *Aprobar* confirma; *Anular* revierte (vuelve el stock y el peso del rollo, o se libera el equipo).
 - Lo anulado no cuenta en reportes ni promedios y queda en el Historial con su motivo.
 - Un usuario **desactivado** no ve datos; su historial se conserva. Siempre queda al menos un administrador.
-- **Usuarios y roles** (Mi cuenta → *Usuarios y roles*, o Historial → *Gestionar roles*; solo administradores): cambiar el rol de cada persona, desactivarla o reactivarla.
-- **Invitar** (Usuarios y roles → *+ Invitar usuario*): con **contraseña provisoria** (se muestra una vez; al entrar la persona crea la suya) o por correo. Usa la función `invitar` de Supabase (*Edge Functions → Deploy a new function → Via Editor*, nombre `invitar`, pegar `supabase/functions/invitar/index.ts`).
+- **Usuarios y roles** (Mi cuenta → *Usuarios y roles*; solo administradores): cambiar el rol, desactivar o reactivar.
+- **Invitar** (Usuarios y roles → *+ Invitar usuario*): función `invitar` de Supabase (`supabase/functions/invitar/index.ts`).
+
+## Reservas
+
+Pestaña **Reservas** (la única que ven colaboradores y estudiantes).
+
+- **Laboratorio:** turnos de **1 hora**. **Equipos:** 1 a 8 horas seguidas.
+- La base **impide dos reservas del mismo recurso en el mismo horario**, aunque dos personas toquen a la vez.
+- Las de colaboradores y estudiantes quedan **pendientes** hasta que las aprueba un administrador que **no** sea quien la pidió (el encargado o el asistente). Las de administradores quedan confirmadas.
+- Horario y días hábiles: tabla `config_reservas` (por defecto lunes a viernes, 8 a 20 h, hasta 60 días de anticipación).
+- Se puede cancelar antes de que empiece (la persona) o en cualquier momento (administrador).
+
+### Google Calendar
+
+La función `gcal-sync` (`supabase/functions/gcal-sync/`) crea el evento al confirmarse una reserva y lo borra al cancelarse o rechazarse. Usa una **cuenta de servicio** de Google: los usuarios no inician sesión con Google, y los eventos no llevan datos personales.
+
+1. Con la cuenta del laboratorio: proyecto en Google Cloud → activar *Google Calendar API* → crear una cuenta de servicio y su clave JSON.
+2. Crear el calendario *Laboratorio de Logística* y compartirlo con el correo de la cuenta de servicio (*Hacer cambios en eventos*). Para que todos lo vean, compartirlo también con quien corresponda.
+3. En Supabase → *Edge Functions → Secrets*: `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_CALENDAR_ID`, `WEBHOOK_SECRET`. **La clave JSON nunca va al repositorio.**
+4. Desplegar `gcal-sync` y crear un *Database Webhook* sobre `public.reservas` (Insert y Update) que la llame con el encabezado `x-webhook-secret`.
 
 ## Modo oscuro
 
