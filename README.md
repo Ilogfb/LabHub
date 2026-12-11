@@ -54,33 +54,34 @@ sin sesión iniciada no se puede leer ni modificar nada, y el registro público 
 
 ## Roles de usuario
 
-| Rol | Qué puede hacer |
+| Rol (de más a menos permisos) | Qué puede hacer |
 |---|---|
-| **Administrador** (encargado del laboratorio y asistente) | Todo: inventario, precios, rollos, equipos, usuarios y roles; aprobar y anular registros; **aprobar reservas**. |
-| **Docente** (`@utec.edu.uy`) | Igual que el colaborador: reserva turnos y equipos. |
-| **Colaborador** (`@utec.edu.uy`, rol por defecto de ese dominio) | Reservar turnos del laboratorio y equipos. No ve el inventario. |
+| **Administrador** (encargado del laboratorio) | Todo: inventario, precios, rollos, equipos, usuarios y roles; aprobar y anular registros; aprobar reservas. **Único que entra con contraseña.** |
+| **Asistente** | Opera inventario y préstamos, ve el personal y **aprueba o rechaza reservas**. |
+| **Becario** | Opera inventario y préstamos. No aprueba reservas ni gestiona usuarios. |
+| **Colaborador** (`@utec.edu.uy`, rol por defecto de ese dominio) | Reserva turnos del laboratorio y equipos. No ve el inventario. |
+| **Docente** (`@utec.edu.uy`) | Igual que el colaborador. |
 | **Estudiante** (`@estudiantes.utec.edu.uy`) | Igual que el colaborador. |
 
-Más adelante se suma **becario**: agregarlo a `ROLES_VALIDOS` en `supabase/12-reservas.sql` (restricción de `perfiles.rol` y `cambiar_rol`) y a `ROLES` en `app.js`.
+Un rol nuevo se suma en `ROLES_VALIDOS` (`supabase/12-reservas.sql`, restricción de `perfiles.rol` y `cambiar_rol`) y en `ROLES` de `app.js`.
 
 - Los permisos los controla la base (políticas de seguridad en Supabase), no solo la pantalla.
-- **Ingreso:** administradores con contraseña; colaboradores y estudiantes con un **código por correo** (sin contraseña). El dominio institucional se valida en la base. Si se completa `TURNSTILE_SITEKEY` en `config.js` (y se activa Captcha en Supabase), se exige verificación anti-bots.
-- **Usuarios previstos:** un administrador puede cargar correo, nombre y rol antes del primer ingreso (tabla `usuarios_previstos`); al entrar por primera vez la persona recibe ese rol.
+- **Ingreso (como en TAB):** todos con un **código por correo**; solo el administrador usa usuario y contraseña ("Soy el administrador" en la pantalla de ingreso). Si otra cuenta entra con contraseña, la app cierra su sesión. El dominio institucional se valida en la base. Si se completa `TURNSTILE_SITEKEY` en `config.js` (y se activa Captcha en Supabase), se exige verificación anti-bots.
+- **Asignar rol por adelantado** (Usuarios y roles → *+ Asignar rol*): el administrador carga correo, nombre y rol antes del primer ingreso (tabla `usuarios_previstos`); al entrar por primera vez la persona recibe ese rol. No hace falta ninguna función de Supabase.
 - **Pendientes de revisión** (Panel, solo administradores): *Aprobar* confirma; *Anular* revierte (vuelve el stock y el peso del rollo, o se libera el equipo).
 - Lo anulado no cuenta en reportes ni promedios y queda en el Historial con su motivo.
 - Un usuario **desactivado** no ve datos; su historial se conserva. Siempre queda al menos un administrador.
 - **Usuarios y roles** (Mi cuenta → *Usuarios y roles*; solo administradores): cambiar el rol, desactivar o reactivar.
-- **Invitar** (Usuarios y roles → *+ Invitar usuario*): función `invitar` de Supabase (`supabase/functions/invitar/index.ts`).
 
 ## Reservas
 
-Pestaña **Reservas** (la única que ven colaboradores y estudiantes).
+Pestaña **Reservas** (la única que ven colaboradores, docentes y estudiantes).
 
 - **Laboratorio:** turnos de **1 hora**. **Equipos:** 1 a 8 horas seguidas.
 - La base **impide dos reservas del mismo recurso en el mismo horario**, aunque dos personas toquen a la vez.
-- Las de colaboradores y estudiantes quedan **pendientes** hasta que las aprueba un administrador que **no** sea quien la pidió (el encargado o el asistente). Las de administradores quedan confirmadas.
+- Las de colaboradores, docentes y estudiantes quedan **pendientes** hasta que las aprueba el administrador o el asistente (nunca quien la pidió). Las de ellos quedan confirmadas.
 - Horario y días hábiles: tabla `config_reservas` (por defecto lunes a viernes, 8 a 20 h, hasta 60 días de anticipación).
-- Se puede cancelar antes de que empiece (la persona) o en cualquier momento (administrador).
+- Se puede cancelar antes de que empiece (la persona) o en cualquier momento (administrador o asistente).
 
 ### Google Calendar
 

@@ -995,7 +995,7 @@
       </div>
       <div class="flex items-center justify-between">
         <p id="roles-resumen" class="text-xs text-slate-600 sm:text-sm"></p>
-        <button id="btn-invitar" type="button" class="shrink-0 whitespace-nowrap rounded-lg bg-marca-500 px-3 py-2 text-sm font-semibold text-white hover:bg-marca-600">+ Invitar usuario</button>
+        <button id="btn-invitar" type="button" class="shrink-0 whitespace-nowrap rounded-lg bg-marca-500 px-3 py-2 text-sm font-semibold text-white hover:bg-marca-600">+ Asignar rol</button>
       </div>
       <ul id="lista-roles" class="divide-y divide-slate-100 rounded-lg border border-slate-200"></ul>
     </div>
@@ -1005,7 +1005,7 @@
   <dialog id="modal-invitar" class="w-[min(28rem,calc(100vw-2rem))] rounded-xl p-0 shadow-xl">
     <form id="form-invitar" class="space-y-4 p-5" novalidate>
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-semibold">Invitar usuario</h3>
+        <h3 class="text-base font-semibold">Asignar rol por adelantado</h3>
         <button type="button" data-cerrar class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Cerrar">
           <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
@@ -1025,18 +1025,15 @@
             <option value="estudiante">Estudiante — reserva turnos y equipos</option>
             <option value="docente">Docente — reserva turnos y equipos</option>
             <option value="colaborador" selected>Colaborador — reserva turnos y equipos</option>
-            <option value="admin">Administrador — todo y aprueba reservas</option>
+            <option value="becario">Becario — opera inventario y préstamos</option>
+            <option value="asistente">Asistente — opera y aprueba reservas</option>
           </select>
         </div>
-        <fieldset class="space-y-2">
-          <legend class="mb-1 text-sm font-medium">Cómo entra</legend>
-          <label class="flex items-start gap-2 text-sm"><input type="radio" name="inv-modo" value="clave" checked class="mt-1" /> <span><strong>Contraseña provisoria</strong><span class="block text-xs text-slate-500">Te la muestro para que se la pases. Al entrar crea la suya. No depende del correo.</span></span></label>
-          <label class="flex items-start gap-2 text-sm"><input type="radio" name="inv-modo" value="correo" class="mt-1" /> <span><strong>Invitación por correo</strong><span class="block text-xs text-slate-500">Le llega un enlace. El plan gratuito permite pocos correos por hora.</span></span></label>
-        </fieldset>
+        <p class="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">La persona entra con su correo institucional y un código que le llega por mail; al primer ingreso recibe este rol. Si ya tiene cuenta, cambiale el rol desde la lista.</p>
       </div>
       <div id="inv-resultado" class="hidden space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900"></div>
       <p id="inv-error" class="hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"></p>
-      <button id="inv-enviar" type="submit" class="w-full rounded-lg bg-marca-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-600 disabled:opacity-60">Crear usuario</button>
+      <button id="inv-enviar" type="submit" class="w-full rounded-lg bg-marca-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-600 disabled:opacity-60">Guardar</button>
     </form>
   </dialog>
 
@@ -1251,7 +1248,7 @@
       <h1 class="mt-3 text-lg font-semibold">LabHub</h1>
       <p class="text-sm text-white/85">Laboratorio de Logística · ITRSO · UTEC</p>
     </div>
-    <form id="form-login" class="mx-auto mt-8 w-full max-w-sm space-y-4 px-4" novalidate>
+    <form id="form-login" class="mx-auto mt-8 hidden w-full max-w-sm space-y-4 px-4" novalidate>
       <div>
         <label for="l-email" class="mb-1 block text-sm font-medium">Correo</label>
         <input id="l-email" name="email" type="email" autocomplete="username" required class="w-full rounded-lg border border-slate-300 bg-superficie px-3 py-2.5 text-base focus:border-marca-500 focus:outline-none focus:ring-1 focus:ring-marca-500" />
@@ -1267,12 +1264,12 @@
         <button id="btn-olvide" type="button" class="font-medium text-marca-700 hover:underline">¿Olvidaste tu contraseña?</button>
       </div>
       <div class="border-t border-slate-200 pt-4 text-center">
-        <button id="btn-modo-codigo" type="button" class="w-full rounded-lg border border-marca-300 px-4 py-2.5 text-sm font-semibold text-marca-700 hover:bg-marca-50">Ingresar con código por correo</button>
-        <p class="mt-1 text-xs text-slate-500">Para docentes, colaboradores y estudiantes (@utec.edu.uy / @estudiantes.utec.edu.uy)</p>
+        <button id="btn-modo-codigo" type="button" class="w-full rounded-lg border border-marca-300 px-4 py-2.5 text-sm font-semibold text-marca-700 hover:bg-marca-50">Volver al ingreso con código</button>
+        <p class="mt-1 text-xs text-slate-500">La contraseña es solo para el administrador.</p>
       </div>
     </form>
     <!-- Ingreso por código de un solo uso (sin contraseña) -->
-    <form id="form-codigo" class="mx-auto mt-8 hidden w-full max-w-sm space-y-4 px-4" novalidate>
+    <form id="form-codigo" class="mx-auto mt-8 w-full max-w-sm space-y-4 px-4" novalidate>
       <div id="cod-paso1" class="space-y-4">
         <div>
           <label for="cod-email" class="mb-1 block text-sm font-medium">Correo institucional</label>
@@ -1290,7 +1287,7 @@
         <button id="cod-verificar" type="button" class="w-full rounded-lg bg-marca-500 px-4 py-3 text-base font-semibold text-white hover:bg-marca-600 disabled:opacity-60">Ingresar</button>
       </div>
       <p id="cod-error" class="hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"></p>
-      <div class="text-center text-xs"><button id="btn-modo-clave" type="button" class="font-medium text-marca-700 hover:underline">Ingresar con contraseña</button></div>
+      <div class="text-center text-xs"><button id="btn-modo-clave" type="button" class="font-medium text-marca-700 hover:underline">Soy el administrador (ingresar con contraseña)</button></div>
     </form>
     <p class="mx-auto mt-6 max-w-sm px-4 text-center text-xs text-slate-400">Desarrollado por Tecnólogo <span class="font-medium">Richard Castro</span></p>
   </div>

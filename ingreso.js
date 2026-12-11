@@ -25,6 +25,8 @@
     error('');
     if (codigo) { cargarTurnstile(); $('#cod-email').value ||= $('#l-email').value.trim(); }
   }
+  window.mostrarIngresoCodigo = () => modo(true);
+  modo(true);   // por defecto se entra con código; la contraseña queda para el administrador
   $('#btn-modo-codigo').addEventListener('click', () => modo(true));
   $('#btn-modo-clave').addEventListener('click', () => modo(false));
 

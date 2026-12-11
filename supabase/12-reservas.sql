@@ -3,32 +3,36 @@
 --  Ejecutar después de 11-roles.sql. Se puede repetir.
 --
 --  Roles (perfiles.rol):
---  - admin       → encargado de laboratorio y asistente: todo, y aprueban las reservas.
---  - docente     → @utec.edu.uy: reserva turnos y equipos (se asigna a mano o con usuarios_previstos).
+--  Orden de los roles (de más a menos permisos):
+--  - admin       → encargado del laboratorio: todo, incluida la gestión de usuarios y roles.
+--                  Es el único que ingresa con usuario y contraseña (los demás, con código por correo).
+--  - asistente   → opera el inventario y préstamos, ve el personal y aprueba/rechaza reservas.
+--  - becario     → opera el inventario y préstamos; no aprueba reservas ni gestiona usuarios.
 --  - colaborador → @utec.edu.uy (rol por defecto de ese dominio): reserva turnos y equipos.
+--  - docente     → @utec.edu.uy: reserva turnos y equipos (se asigna a mano o con usuarios_previstos).
 --  - estudiante  → @estudiantes.utec.edu.uy: reserva turnos y equipos.
---  Más adelante se suma 'becario': basta agregarlo en ROLES_VALIDOS (abajo) y en la app.
---  Migración: operador → colaborador, invitado → estudiante (ascender a mano a quien
---  deba ser administrador, p. ej. el asistente).
---  Colaboradores y estudiantes NO ven inventario, precios ni historial: solo reservas.
+--  Un rol nuevo se suma en ROLES_VALIDOS (marcado abajo) y en ROLES de app.js.
+--  Migración: operador → becario (conserva lo que podía hacer), invitado → estudiante.
+--  El administrador se asigna a mano (richard.castro@utec.edu.uy) y el asistente se asciende desde la app.
+--  Colaboradores, docentes y estudiantes NO ven inventario, precios ni historial: solo reservas.
 --
 --  Reservas: turnos de 1 hora del laboratorio (tipo 'espacio') o de un equipo
 --  (tipo 'equipo', 1 a 8 horas seguidas). La base impide dos reservas del mismo
 --  recurso en el mismo horario. Las de colaboradores/estudiantes quedan pendientes
---  hasta que las aprueba un administrador que no sea la propia persona.
+--  hasta que las aprueba el administrador o el asistente (nunca la propia persona).
 -- =====================================================================
 
 create extension if not exists btree_gist;
 
 -- 1. Roles ------------------------------------------------------------
 alter table public.perfiles drop constraint if exists perfiles_rol_check;
-update public.perfiles set rol = 'colaborador' where rol = 'operador';
+update public.perfiles set rol = 'becario' where rol = 'operador';
 update public.perfiles set rol = 'estudiante' where rol = 'invitado';
 alter table public.perfiles alter column rol set default 'estudiante';
 alter table public.perfiles add constraint perfiles_rol_check
-  check (rol in ('admin', 'docente', 'colaborador', 'estudiante'));   -- ROLES_VALIDOS
+  check (rol in ('admin', 'asistente', 'becario', 'colaborador', 'docente', 'estudiante'));   -- ROLES_VALIDOS
 
--- Personal = quien trabaja con el inventario (solo administradores).
+-- Personal = quien trabaja con el inventario (administrador, asistente y becario).
 create or replace function public.mi_rol()
 returns text language sql stable security definer set search_path = public as $$
   select case when p.activo then p.rol else 'inactivo' end from public.perfiles p where p.id = auth.uid()
@@ -37,37 +41,43 @@ create or replace function public.es_admin()
 returns boolean language sql stable security definer set search_path = public as $$
   select coalesce(public.mi_rol() = 'admin', false)
 $$;
+-- Operar (movimientos, préstamos): administrador, asistente y becario.
 create or replace function public.puede_operar()
 returns boolean language sql stable security definer set search_path = public as $$
-  select coalesce(public.mi_rol() = 'admin', false)
+  select coalesce(public.mi_rol() in ('admin', 'asistente', 'becario'), false)
+$$;
+-- Aprobar o rechazar reservas y cancelar las de otras personas: administrador y asistente.
+create or replace function public.aprueba_reservas()
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce(public.mi_rol() in ('admin', 'asistente'), false)
 $$;
 -- Las políticas de inventario ya existentes usan usuario_activo(): ahora significa "personal".
 create or replace function public.usuario_activo()
 returns boolean language sql stable security definer set search_path = public as $$
-  select coalesce(public.mi_rol() = 'admin', false)
+  select coalesce(public.mi_rol() in ('admin', 'asistente', 'becario'), false)
 $$;
 -- Cualquier cuenta activa (incluye docentes y estudiantes).
 create or replace function public.cuenta_activa()
 returns boolean language sql stable security definer set search_path = public as $$
-  select coalesce(public.mi_rol() in ('admin', 'docente', 'colaborador', 'estudiante'), false)
+  select coalesce(public.mi_rol() in ('admin', 'asistente', 'becario', 'colaborador', 'docente', 'estudiante'), false)
 $$;
 revoke execute on function public.mi_rol(), public.es_admin(), public.puede_operar(),
-  public.usuario_activo(), public.cuenta_activa() from public, anon;
+  public.usuario_activo(), public.cuenta_activa(), public.aprueba_reservas() from public, anon;
 grant execute on function public.mi_rol(), public.es_admin(), public.puede_operar(),
-  public.usuario_activo(), public.cuenta_activa() to authenticated;
+  public.usuario_activo(), public.cuenta_activa(), public.aprueba_reservas() to authenticated;
 
 -- Los nombres y correos solo los ve el personal (cada quien ve el suyo).
 drop policy if exists "perfiles_leer" on public.perfiles;
 create policy "perfiles_leer" on public.perfiles for select to authenticated
   using (id = auth.uid() or public.usuario_activo());
 
--- Las políticas de 11-roles.sql que usaban puede_operar() ahora quedan solo para administradores.
+-- Las políticas de 11-roles.sql que usan es_admin() (altas y ediciones del catálogo) quedan solo para el administrador.
 
 -- 2. Usuarios previstos y alta con dominio institucional ----------------
 create table if not exists public.usuarios_previstos (
   email      text primary key check (email = lower(email)),
   nombre     text,
-  rol        text not null check (rol in ('admin', 'docente', 'colaborador', 'estudiante')),
+  rol        text not null check (rol in ('admin', 'asistente', 'becario', 'colaborador', 'docente', 'estudiante')),
   creado_en  timestamptz not null default now()
 );
 alter table public.usuarios_previstos enable row level security;
@@ -114,7 +124,7 @@ create or replace function public.cambiar_rol(p_usuario uuid, p_rol text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
   if not public.es_admin() then raise exception 'SOLO_ADMIN'; end if;
-  if p_rol not in ('admin', 'docente', 'colaborador', 'estudiante') then raise exception 'ROL_INVALIDO'; end if;   -- ROLES_VALIDOS
+  if p_rol not in ('admin', 'asistente', 'becario', 'colaborador', 'docente', 'estudiante') then raise exception 'ROL_INVALIDO'; end if;   -- ROLES_VALIDOS
   if p_rol <> 'admin' and exists (select 1 from public.perfiles where id = p_usuario and rol = 'admin')
      and (select count(*) from public.perfiles where rol = 'admin' and activo) <= 1 then
     raise exception 'ULTIMO_ADMIN';
@@ -212,7 +222,7 @@ with (security_invoker = true) as
 revoke all on public.v_reservas from anon;
 grant select on public.v_reservas to authenticated;
 
--- Crear una reserva. Administradores: queda confirmada. Colaboradores y estudiantes: pendiente.
+-- Crear una reserva. Administrador y asistente: queda confirmada. Los demás roles: pendiente.
 create or replace function public.crear_reserva(p_tipo text, p_equipo_id bigint, p_inicio timestamptz, p_horas int, p_motivo text)
 returns bigint language plpgsql security definer set search_path = public as $$
 declare
@@ -221,7 +231,7 @@ declare
   local_ini timestamp;
   local_fin timestamp;
   nuevo bigint;
-  directa boolean := public.puede_operar();
+  directa boolean := public.aprueba_reservas();
 begin
   if not public.cuenta_activa() then raise exception 'SIN_PERMISO'; end if;
   if p_tipo not in ('espacio', 'equipo') then raise exception 'TIPO_INVALIDO'; end if;
@@ -260,12 +270,12 @@ begin
 end;
 $$;
 
--- Aprobar o rechazar (administradores, nunca la propia reserva).
+-- Aprobar o rechazar (administrador o asistente, nunca la propia reserva).
 create or replace function public.resolver_reserva(p_id bigint, p_aprobar boolean, p_motivo text default null)
 returns void language plpgsql security definer set search_path = public as $$
 declare r public.reservas%rowtype;
 begin
-  if not public.puede_operar() then raise exception 'SIN_PERMISO'; end if;
+  if not public.aprueba_reservas() then raise exception 'SIN_PERMISO'; end if;
   select * into r from public.reservas where id = p_id for update;
   if not found then raise exception 'NO_EXISTE'; end if;
   if r.estado <> 'pendiente' then raise exception 'NO_PENDIENTE'; end if;
@@ -287,7 +297,7 @@ begin
   select * into r from public.reservas where id = p_id for update;
   if not found then raise exception 'NO_EXISTE'; end if;
   if r.estado not in ('pendiente', 'confirmada') then raise exception 'YA_CERRADA'; end if;
-  if not public.puede_operar() then
+  if not public.aprueba_reservas() then
     if r.solicitante_id <> auth.uid() then raise exception 'SIN_PERMISO'; end if;
     if r.inicio <= now() then raise exception 'YA_EMPEZO'; end if;
   end if;

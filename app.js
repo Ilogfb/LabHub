@@ -527,7 +527,7 @@ async function cargarDatos() {
     estado.tiposCambio = tiposCambio;
     estado.perfiles = perfiles;
     estado.historial = historial;
-    estado.pendientes = esAdmin() ? await datos.pendientes().catch(() => []) : [];
+    estado.pendientes = apruebaReservas() ? await datos.pendientes().catch(() => []) : [];
     estado.equipos = equipos;
     await fotos.firmar([...insumos, ...equipos].map((x) => x.foto_path && fotos.mini(x.foto_path))).catch(() => {});
     renderTodo();
@@ -2681,6 +2681,20 @@ async function iniciarApp(sesion, motivo = '') {
   if (sesionActiva) return;
   sesionActiva = true;
   estado.usuario = sesion.user;
+  if (motivo !== 'recovery' && metodoDeIngreso(sesion) === 'password') {
+    // La contraseña es solo del administrador: si otra cuenta la usó, se cierra la sesión.
+    const { data: rol } = await sb.rpc('mi_rol');
+    if (rol && rol !== 'admin') {
+      sesionActiva = false;
+      await sb.auth.signOut();
+      mostrarLogin();
+      const e = $('#cod-error');
+      e.textContent = 'La contraseña es solo para el administrador. Ingresá con el código que te enviamos por correo.';
+      e.classList.remove('hidden');
+      window.mostrarIngresoCodigo?.();
+      return;
+    }
+  }
   $('#pantalla-login').classList.replace('flex', 'hidden');
   $('#usuario').classList.replace('hidden', 'flex');
   mostrarVista();
@@ -2844,12 +2858,14 @@ mediaOscuro.addEventListener('change', () => { if (temaElegido() === 'auto') apl
 aplicarTema();
 
 
-// ---------- Roles: administrador, colaborador y estudiante (becario se suma acá) ----------
+// ---------- Roles, de más a menos permisos: administrador, asistente, becario, colaborador, docente y estudiante ----------
 const ROLES = {
-  admin:    { texto: 'Administrador', estilo: 'bg-marca-50 text-marca-800 ring-1 ring-marca-200' },
-  docente:     { texto: 'Docente',     estilo: 'bg-violet-50 text-violet-800 ring-1 ring-violet-200' },
-  colaborador: { texto: 'Colaborador', estilo: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' },
-  estudiante:  { texto: 'Estudiante',  estilo: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200' },
+  admin:       { texto: 'Administrador', estilo: 'bg-marca-50 text-marca-800 ring-1 ring-marca-200' },
+  asistente:   { texto: 'Asistente',     estilo: 'bg-sky-50 text-sky-800 ring-1 ring-sky-200' },
+  becario:     { texto: 'Becario',       estilo: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' },
+  colaborador: { texto: 'Colaborador',   estilo: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' },
+  docente:     { texto: 'Docente',       estilo: 'bg-violet-50 text-violet-800 ring-1 ring-violet-200' },
+  estudiante:  { texto: 'Estudiante',    estilo: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200' },
 };
 function miRol() {
   const p = miPerfil();
@@ -2858,9 +2874,18 @@ function miRol() {
   return p.rol || 'admin';   // sin la migración de roles (base vieja), todos pueden todo como antes
 }
 const esAdmin = () => miRol() === 'admin';
-const puedeOperar = () => miRol() === 'admin';
-// Colaboradores y estudiantes solo usan Reservas (la base no les deja ver el inventario).
-const soloReservas = () => !['', 'admin', 'inactivo'].includes(miRol());
+const puedeOperar = () => ['admin', 'asistente', 'becario'].includes(miRol());     // movimientos y préstamos
+const apruebaReservas = () => ['admin', 'asistente'].includes(miRol());            // aprobar / rechazar reservas
+// Colaboradores, docentes y estudiantes solo usan Reservas (la base no les deja ver el inventario).
+const soloReservas = () => !['', 'admin', 'asistente', 'becario', 'inactivo'].includes(miRol());
+// Solo el administrador entra con contraseña; el resto, con código por correo.
+function metodoDeIngreso(sesion) {
+  try {
+    const b = sesion.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const amr = JSON.parse(decodeURIComponent(escape(atob(b)))).amr || [];
+    return amr[0]?.method || '';
+  } catch { return ''; }
+}
 
 function aplicarRol() {
   const rol = miRol();
@@ -2880,11 +2905,11 @@ function aplicarRol() {
 // Usuarios y roles (solo administradores)
 const modalRoles = $('#modal-roles');
 function renderRoles() {
-  const orden = { admin: 0, docente: 1, colaborador: 2, estudiante: 3 };
-  const lista = [...estado.perfiles].sort((x, y) => (x.activo === false) - (y.activo === false) || (orden[x.rol] ?? 3) - (orden[y.rol] ?? 3)
+  const orden = { admin: 0, asistente: 1, becario: 2, colaborador: 3, docente: 4, estudiante: 5 };
+  const lista = [...estado.perfiles].sort((x, y) => (x.activo === false) - (y.activo === false) || (orden[x.rol] ?? 5) - (orden[y.rol] ?? 5)
     || String(x.nombre || x.email).localeCompare(String(y.nombre || y.email)));
   const cuenta = (r) => estado.perfiles.filter((p) => p.rol === r && p.activo !== false).length;
-  $('#roles-resumen').textContent = `${plural(cuenta('admin'), 'administrador', 'administradores')} · ${plural(cuenta('docente'), 'docente', 'docentes')} · ${plural(cuenta('colaborador'), 'colaborador', 'colaboradores')} · ${plural(cuenta('estudiante'), 'estudiante', 'estudiantes')}`;
+  $('#roles-resumen').textContent = `${plural(cuenta('admin'), 'administrador', 'administradores')} · ${plural(cuenta('asistente'), 'asistente', 'asistentes')} · ${plural(cuenta('becario'), 'becario', 'becarios')} · ${plural(cuenta('colaborador'), 'colaborador', 'colaboradores')} · ${plural(cuenta('docente'), 'docente', 'docentes')} · ${plural(cuenta('estudiante'), 'estudiante', 'estudiantes')}`;
   $('#cu-roles-pendientes').textContent = estado.pendientes.length ? `${estado.pendientes.length} pendientes de revisión` : '';
   $('#lista-roles').innerHTML = lista.map((p) => {
     const yo = p.id === estado.usuario?.id;
@@ -3034,7 +3059,7 @@ $('#btn-invitar').addEventListener('click', () => {
   $('#form-invitar').reset();
   $('#inv-campos').classList.remove('hidden');
   $('#inv-resultado').classList.add('hidden');
-  $('#inv-enviar').textContent = 'Crear usuario';
+  $('#inv-enviar').textContent = 'Guardar';
   $('#inv-enviar').dataset.listo = '';
   mostrarError($('#inv-error'), '');
   modalInvitar.showModal();
@@ -3046,27 +3071,20 @@ $('#form-invitar').addEventListener('submit', async (ev) => {
   const b = $('#inv-enviar');
   if (b.dataset.listo) return modalInvitar.close();
   const email = $('#inv-email').value.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return mostrarError($('#inv-error'), 'Escribí un correo válido.');
-  const modo = $('#form-invitar').elements.namedItem('inv-modo').value;
+  if (!/^[^@\s]+@(estudiantes\.)?utec\.edu\.uy$/.test(email)) return mostrarError($('#inv-error'), 'Usá un correo @utec.edu.uy o @estudiantes.utec.edu.uy.');
+  if (estado.perfiles.some((p) => (p.email || '').toLowerCase() === email)) return mostrarError($('#inv-error'), 'Esa persona ya tiene cuenta: cambiale el rol desde la lista de usuarios.');
+  const rol = $('#inv-rol').value;
   b.disabled = true;
   mostrarError($('#inv-error'), '');
   try {
-    const r = await datos.invitar({ email, nombre: $('#inv-nombre').value.trim(), rol: $('#inv-rol').value, modo,
-      redirectTo: location.origin + location.pathname });
+    const { error } = await sb.from('usuarios_previstos').upsert({ email, nombre: $('#inv-nombre').value.trim() || null, rol });
+    if (error) throw traducirError(error);
     $('#inv-campos').classList.add('hidden');
     const res = $('#inv-resultado');
-    res.innerHTML = r.clave
-      ? `<p><strong>Listo.</strong> Pasale estos datos a la persona (la contraseña se muestra solo esta vez):</p>
-         <p>Dirección: <strong>${esc(location.origin + location.pathname)}</strong></p>
-         <p>Correo: <strong>${esc(r.email)}</strong></p>
-         <p class="flex items-center gap-2">Contraseña provisoria: <code class="rounded bg-superficie px-2 py-1 font-mono text-base font-semibold">${esc(r.clave)}</code>
-           <button type="button" data-copiar="${esc(r.clave)}" class="rounded-md border border-emerald-300 px-2 py-0.5 text-xs font-medium hover:bg-emerald-100">Copiar</button></p>
-         <p class="text-xs">Al entrar se le pide crear su propia contraseña.</p>`
-      : `<p><strong>Invitación enviada</strong> a ${esc(r.email)}. Le llega un correo con el enlace para crear su contraseña.</p>`;
+    res.innerHTML = `<p><strong>Listo.</strong> Cuando ${esc(email)} entre con el código que le llega por correo, tendrá el rol de ${esc(ROLES[rol]?.texto || rol)}.</p>`;
     res.classList.remove('hidden');
     b.textContent = 'Cerrar';
     b.dataset.listo = 'si';
-    await cargarDatos();
   } catch (err) {
     mostrarError($('#inv-error'), err.message);
   } finally {

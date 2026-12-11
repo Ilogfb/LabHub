@@ -51,7 +51,7 @@
   const inicioTS = (dia, h) => new Date(`${dia}T${pad(h)}:00:00${TZ}`);
   const hora = (iso_) => new Date(iso_).toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Montevideo' });
   const fechaLarga = (iso_) => new Date(iso_).toLocaleDateString('es-UY', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'America/Montevideo' });
-  const esPersonal = () => typeof esAdmin === 'function' && esAdmin();
+  const esPersonal = () => typeof apruebaReservas === 'function' && apruebaReservas();
 
   async function cargar() {
     if (!sb) return;
@@ -299,7 +299,7 @@
 
   // Se actualiza al entrar a la pestaña y cada minuto mientras está abierta.
   const alMostrar = () => {
-    if (location.hash.slice(1) === 'reservas' || (typeof esAdmin === 'function' && !esAdmin() && sesionActiva)) refrescar();
+    if (location.hash.slice(1) === 'reservas' || (typeof soloReservas === 'function' && soloReservas() && sesionActiva)) refrescar();
   };
   window.addEventListener('hashchange', alMostrar);
   setInterval(() => { if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]') && $('[data-vista="reservas"]:not(.hidden)')) refrescar(); }, 60000);
