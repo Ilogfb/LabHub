@@ -1,4 +1,4 @@
-# StockLab — control de insumos y equipos
+# LabHub — gestión del laboratorio: insumos, activos, préstamos de equipos y reservas
 
 App para registrar el consumo y la baja de insumos en prácticas académicas.
 

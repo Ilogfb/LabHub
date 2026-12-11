@@ -1,5 +1,5 @@
 -- =====================================================================
---  StockLab — Roles de usuario, revisión y anulación
+--  LabHub — Roles de usuario, revisión y anulación
 --  Ejecutar después de 10-moneda.sql. Se puede repetir.
 --
 --  Roles (perfiles.rol):

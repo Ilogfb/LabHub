@@ -1,6 +1,6 @@
 {
-  "name": "StockLab — Laboratorio de Logística ITRSO",
-  "short_name": "StockLab",
+  "name": "LabHub — Laboratorio de Logística ITRSO",
+  "short_name": "LabHub",
   "description": "Control de insumos, equipos y préstamos del Laboratorio de Logística ITRSO – UTEC.",
   "lang": "es",
   "id": "./",

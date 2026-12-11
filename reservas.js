@@ -1,5 +1,5 @@
 // =====================================================================
-//  StockLab — Reservas del laboratorio y de equipos
+//  LabHub — Reservas del laboratorio y de equipos
 //  Se carga después de app.js y usa sus utilidades ($, $$, esc, sb, toast, estado…).
 //  Toda la lógica de seguridad está en la base (supabase/12-reservas.sql);
 //  acá solo se dibuja y se llaman las funciones crear/resolver/cancelar.

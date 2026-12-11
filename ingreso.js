@@ -1,4 +1,4 @@
-// StockLab — Ingreso por código de un solo uso (correo institucional), con Turnstile opcional.
+// LabHub — Ingreso por código de un solo uso (correo institucional), con Turnstile opcional.
 // La sesión resultante la toma app.js por el evento SIGNED_IN, igual que el ingreso con contraseña.
 (() => {
   if (!sb) return;

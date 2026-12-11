@@ -1,4 +1,4 @@
-// StockLab — Sincronización de reservas con Google Calendar (función "gcal-sync").
+// LabHub — Sincronización de reservas con Google Calendar (función "gcal-sync").
 // La llama un Database Webhook de Supabase cuando cambia una fila de public.reservas.
 //   - Reserva confirmada → crea el evento en el calendario del laboratorio.
 //   - Reserva cancelada o rechazada → borra el evento.
@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
     // Sin datos personales: el calendario se comparte con muchas personas.
     const cuerpo = {
       id, summary: `${nombre}: ${String(r.motivo).slice(0, 80)}`,
-      description: `Reserva #${r.id} (StockLab)`,
+      description: `Reserva #${r.id} (LabHub)`,
       start: { dateTime: r.inicio, timeZone: 'America/Montevideo' },
       end: { dateTime: r.fin, timeZone: 'America/Montevideo' },
     };

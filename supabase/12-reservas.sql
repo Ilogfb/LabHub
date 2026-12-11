@@ -1,5 +1,5 @@
 -- =====================================================================
---  StockLab — Roles al estilo TAB, usuarios previstos y módulo de reservas
+--  LabHub — Roles al estilo TAB, usuarios previstos y módulo de reservas
 --  Ejecutar después de 11-roles.sql. Se puede repetir.
 --
 --  Roles (perfiles.rol):

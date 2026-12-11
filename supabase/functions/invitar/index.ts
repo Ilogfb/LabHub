@@ -1,4 +1,4 @@
-// StockLab — Invitar usuarios (función de Supabase, "Edge Function" llamada "invitar").
+// LabHub — Invitar usuarios (función de Supabase, "Edge Function" llamada "invitar").
 // Solo un administrador puede usarla. Crea la cuenta con una contraseña provisoria
 // (modo "clave", no depende del correo) o manda una invitación por correo (modo "correo").
 // La clave de servicio nunca sale del servidor de Supabase.
