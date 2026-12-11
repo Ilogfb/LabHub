@@ -2847,6 +2847,7 @@ aplicarTema();
 // ---------- Roles: administrador, colaborador y estudiante (becario se suma acá) ----------
 const ROLES = {
   admin:    { texto: 'Administrador', estilo: 'bg-marca-50 text-marca-800 ring-1 ring-marca-200' },
+  docente:     { texto: 'Docente',     estilo: 'bg-violet-50 text-violet-800 ring-1 ring-violet-200' },
   colaborador: { texto: 'Colaborador', estilo: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' },
   estudiante:  { texto: 'Estudiante',  estilo: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200' },
 };
@@ -2879,11 +2880,11 @@ function aplicarRol() {
 // Usuarios y roles (solo administradores)
 const modalRoles = $('#modal-roles');
 function renderRoles() {
-  const orden = { admin: 0, colaborador: 1, estudiante: 2 };
+  const orden = { admin: 0, docente: 1, colaborador: 2, estudiante: 3 };
   const lista = [...estado.perfiles].sort((x, y) => (x.activo === false) - (y.activo === false) || (orden[x.rol] ?? 3) - (orden[y.rol] ?? 3)
     || String(x.nombre || x.email).localeCompare(String(y.nombre || y.email)));
   const cuenta = (r) => estado.perfiles.filter((p) => p.rol === r && p.activo !== false).length;
-  $('#roles-resumen').textContent = `${plural(cuenta('admin'), 'administrador', 'administradores')} · ${plural(cuenta('colaborador'), 'colaborador', 'colaboradores')} · ${plural(cuenta('estudiante'), 'estudiante', 'estudiantes')}`;
+  $('#roles-resumen').textContent = `${plural(cuenta('admin'), 'administrador', 'administradores')} · ${plural(cuenta('docente'), 'docente', 'docentes')} · ${plural(cuenta('colaborador'), 'colaborador', 'colaboradores')} · ${plural(cuenta('estudiante'), 'estudiante', 'estudiantes')}`;
   $('#cu-roles-pendientes').textContent = estado.pendientes.length ? `${estado.pendientes.length} pendientes de revisión` : '';
   $('#lista-roles').innerHTML = lista.map((p) => {
     const yo = p.id === estado.usuario?.id;

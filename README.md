@@ -25,7 +25,7 @@ Funciona desde PC y celular, en cualquier red, y se instala en el celular como a
 | `supabase/09-alarma-quiebre.sql` | Supabase | Alarma de quiebre: consumo promedio, demora del proveedor, punto de pedido (ejecutar después de `08`) |
 | `supabase/10-moneda.sql` | Supabase | Precios en pesos o dólares y tipo de cambio (ejecutar después de `09`) |
 | `supabase/11-roles.sql` | Supabase | Roles iniciales, revisión y anulación (los roles finales los define el `12`) (ejecutar después de `10`) |
-| `supabase/12-reservas.sql` | Supabase | Roles al estilo TAB (administrador, colaborador, estudiante), usuarios previstos y reservas (ejecutar después de `11`) |
+| `supabase/12-reservas.sql` | Supabase | Roles al estilo TAB (administrador, docente, colaborador, estudiante), usuarios previstos y reservas (ejecutar después de `11`) |
 | `supabase/functions/invitar/` | Supabase | Función para invitar usuarios desde la app (Edge Function `invitar`) |
 
 La clave `anon` es pública por diseño. La seguridad la dan las reglas de la base:
@@ -57,7 +57,8 @@ sin sesión iniciada no se puede leer ni modificar nada, y el registro público 
 | Rol | Qué puede hacer |
 |---|---|
 | **Administrador** (encargado del laboratorio y asistente) | Todo: inventario, precios, rollos, equipos, usuarios y roles; aprobar y anular registros; **aprobar reservas**. |
-| **Colaborador** (`@utec.edu.uy`) | Reservar turnos del laboratorio y equipos. No ve el inventario. |
+| **Docente** (`@utec.edu.uy`) | Igual que el colaborador: reserva turnos y equipos. |
+| **Colaborador** (`@utec.edu.uy`, rol por defecto de ese dominio) | Reservar turnos del laboratorio y equipos. No ve el inventario. |
 | **Estudiante** (`@estudiantes.utec.edu.uy`) | Igual que el colaborador. |
 
 Más adelante se suma **becario**: agregarlo a `ROLES_VALIDOS` en `supabase/12-reservas.sql` (restricción de `perfiles.rol` y `cambiar_rol`) y a `ROLES` en `app.js`.

@@ -4,7 +4,8 @@
 --
 --  Roles (perfiles.rol):
 --  - admin       → encargado de laboratorio y asistente: todo, y aprueban las reservas.
---  - colaborador → @utec.edu.uy: reserva turnos y equipos.
+--  - docente     → @utec.edu.uy: reserva turnos y equipos (se asigna a mano o con usuarios_previstos).
+--  - colaborador → @utec.edu.uy (rol por defecto de ese dominio): reserva turnos y equipos.
 --  - estudiante  → @estudiantes.utec.edu.uy: reserva turnos y equipos.
 --  Más adelante se suma 'becario': basta agregarlo en ROLES_VALIDOS (abajo) y en la app.
 --  Migración: operador → colaborador, invitado → estudiante (ascender a mano a quien
@@ -25,7 +26,7 @@ update public.perfiles set rol = 'colaborador' where rol = 'operador';
 update public.perfiles set rol = 'estudiante' where rol = 'invitado';
 alter table public.perfiles alter column rol set default 'estudiante';
 alter table public.perfiles add constraint perfiles_rol_check
-  check (rol in ('admin', 'colaborador', 'estudiante'));   -- ROLES_VALIDOS
+  check (rol in ('admin', 'docente', 'colaborador', 'estudiante'));   -- ROLES_VALIDOS
 
 -- Personal = quien trabaja con el inventario (solo administradores).
 create or replace function public.mi_rol()
@@ -48,7 +49,7 @@ $$;
 -- Cualquier cuenta activa (incluye docentes y estudiantes).
 create or replace function public.cuenta_activa()
 returns boolean language sql stable security definer set search_path = public as $$
-  select coalesce(public.mi_rol() in ('admin', 'colaborador', 'estudiante'), false)
+  select coalesce(public.mi_rol() in ('admin', 'docente', 'colaborador', 'estudiante'), false)
 $$;
 revoke execute on function public.mi_rol(), public.es_admin(), public.puede_operar(),
   public.usuario_activo(), public.cuenta_activa() from public, anon;
@@ -66,7 +67,7 @@ create policy "perfiles_leer" on public.perfiles for select to authenticated
 create table if not exists public.usuarios_previstos (
   email      text primary key check (email = lower(email)),
   nombre     text,
-  rol        text not null check (rol in ('admin', 'colaborador', 'estudiante')),
+  rol        text not null check (rol in ('admin', 'docente', 'colaborador', 'estudiante')),
   creado_en  timestamptz not null default now()
 );
 alter table public.usuarios_previstos enable row level security;
@@ -113,7 +114,7 @@ create or replace function public.cambiar_rol(p_usuario uuid, p_rol text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
   if not public.es_admin() then raise exception 'SOLO_ADMIN'; end if;
-  if p_rol not in ('admin', 'colaborador', 'estudiante') then raise exception 'ROL_INVALIDO'; end if;   -- ROLES_VALIDOS
+  if p_rol not in ('admin', 'docente', 'colaborador', 'estudiante') then raise exception 'ROL_INVALIDO'; end if;   -- ROLES_VALIDOS
   if p_rol <> 'admin' and exists (select 1 from public.perfiles where id = p_usuario and rol = 'admin')
      and (select count(*) from public.perfiles where rol = 'admin' and activo) <= 1 then
     raise exception 'ULTIMO_ADMIN';

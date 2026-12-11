@@ -51,10 +51,12 @@
     }
     input[type=number]::-webkit-inner-spin-button { opacity: .4; }
     /* Colaboradores y estudiantes: solo Reservas */
+    html[data-rol="docente"] [data-nav]:not([data-nav="reservas"]),
+    html[data-rol="docente"] #estado-conexion { display: none !important; }
     html[data-rol="colaborador"] [data-nav]:not([data-nav="reservas"]),
     html[data-rol="estudiante"] [data-nav]:not([data-nav="reservas"]),
     html[data-rol="colaborador"] #estado-conexion, html[data-rol="estudiante"] #estado-conexion { display: none !important; }
-    html[data-rol="colaborador"] nav.fixed, html[data-rol="estudiante"] nav.fixed { grid-template-columns: 1fr; }
+    html[data-rol="docente"] nav.fixed, html[data-rol="colaborador"] nav.fixed, html[data-rol="estudiante"] nav.fixed { grid-template-columns: 1fr; }
   </style>
 </head>
 <body class="overflow-x-hidden bg-slate-50 text-slate-900 antialiased">
@@ -1021,6 +1023,7 @@
           <label for="inv-rol" class="mb-1 block text-sm font-medium">Rol</label>
           <select id="inv-rol" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:border-marca-500 focus:outline-none">
             <option value="estudiante">Estudiante — reserva turnos y equipos</option>
+            <option value="docente">Docente — reserva turnos y equipos</option>
             <option value="colaborador" selected>Colaborador — reserva turnos y equipos</option>
             <option value="admin">Administrador — todo y aprueba reservas</option>
           </select>

@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const email = String(body.email ?? '').trim().toLowerCase();
   const nombre = String(body.nombre ?? '').trim().replace(/\s+/g, ' ').slice(0, 80);
-  const rolNuevo = ['admin', 'colaborador', 'estudiante'].includes(body.rol) ? body.rol : 'estudiante';
+  const rolNuevo = ['admin', 'docente', 'colaborador', 'estudiante'].includes(body.rol) ? body.rol : 'estudiante';
   const modo = body.modo === 'correo' ? 'correo' : 'clave';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'El correo no es válido.' }, 400);
 
