@@ -183,7 +183,7 @@
 }
 /* ---------- Permisos por rol (html[data-rol]) ---------- */
 html:not([data-rol="admin"]) [data-solo-admin] { display: none !important; }
-html:not([data-rol="admin"]):not([data-rol="operador"]) [data-solo-operar] { display: none !important; }
+html:not([data-rol="admin"]):not([data-rol="asistente"]):not([data-rol="becario"]) [data-solo-operar] { display: none !important; }
 html:not([data-rol="invitado"]):not([data-rol="inactivo"]) [data-solo-consulta] { display: none !important; }
 
 dialog { background-color: rgb(var(--superficie)); color: rgb(var(--slate-900)); }

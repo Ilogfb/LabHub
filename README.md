@@ -216,6 +216,10 @@ Abrir la dirección de la app → iniciar sesión → Android: menú ⋮ → *In
 *Agregar a pantalla principal*; iPhone: Compartir → *Agregar a inicio*.
 En la PC, el botón **Abrir en el celular** muestra un QR con la dirección.
 
+## Diseño
+
+Igual que TAB (Take a Book): identidad UTEC, Poppins, cabecera blanca con borde cian y los logos de UTEC y de la carrera, botones y campos en píldora, tarjetas de 14 px, estados con los colores institucionales, fondo blanco (negro en modo oscuro) con marca de agua y ventanas como hoja inferior en el celular. Todo eso está en `tema-tab.css`, que se carga después de `styles.css`; los logos están en `icons/`.
+
 ## Cambiar estilos
 
 Las clases de Tailwind se compilan en `styles.css`. Si agregás clases nuevas en `index.html` o `app.js`:

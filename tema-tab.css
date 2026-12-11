@@ -1,0 +1,113 @@
+/* LabHub — diseño de TAB (Take a Book): identidad UTEC, Poppins, cabecera blanca con borde cian,
+   botones y campos en píldora, tarjetas de 14 px, fondo blanco / negro y marca de agua UTEC.
+   Se carga después de styles.css y pisa solo lo visual; no toca la lógica. */
+:root {
+  --cian: #00A9E0; --cian-h: #0092c2; --cian-texto: #006b92; --cian-cl: #def3fb;
+  --linea-tab: #d3dde3; --texto-tab: #212529; --suave-tab: #565656; --rojo-utec: #DF2B31;
+}
+html.dark {
+  --superficie: 17 20 23; --slate-50: 10 13 16; --slate-100: 20 25 30; --slate-200: 38 48 58; --slate-300: 52 64 76;
+  --linea-tab: #2a323a; --texto-tab: #e7ecf0; --suave-tab: #97a3ad; --cian-cl: #0d2a36; --cian-texto: #4fc9f2;
+}
+body {
+  font-family: Poppins, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px;
+  background: #fff !important; color: var(--texto-tab) !important; position: relative;
+}
+html.dark body { background: #000 !important; }
+body::before {
+  content: ""; position: fixed; right: -20vmin; bottom: -16vmin; width: 96vmin; height: 99vmin;
+  background: url(icons/utec-marca.png) no-repeat center / contain; opacity: .05; pointer-events: none; z-index: -1;
+}
+html.dark body::before { filter: brightness(0) invert(1); opacity: .025; }
+@media print { body::before { display: none; } }
+h1, h2, h3 { letter-spacing: 0; }
+h2 { font-weight: 700; }
+
+/* ---------- Cabecera: blanca (negra en oscuro), borde cian, logos UTEC ---------- */
+header.encabezado {
+  background: #fff !important; color: var(--texto-tab) !important; border-bottom: 3px solid var(--cian);
+  box-shadow: 0 2px 10px rgba(0, 60, 90, .08);
+  padding-top: env(safe-area-inset-top);
+}
+html.dark header.encabezado { background: #000 !important; box-shadow: none; }
+header.encabezado .text-white, header.encabezado .text-white\/80 { color: var(--texto-tab) !important; }
+header.encabezado p.text-xs { color: var(--suave-tab) !important; }
+header.encabezado h1 { font-weight: 700; }
+header.encabezado .nav-link { border-radius: 999px; color: var(--texto-tab); }
+header.encabezado .nav-link:hover { background: var(--cian-cl) !important; color: var(--cian-texto); }
+header.encabezado .nav-link[aria-current="page"] { background: var(--cian) !important; color: #000 !important; }
+header.encabezado button[data-cambiar-tema], header.encabezado #btn-celular { background: rgb(var(--slate-100)); color: var(--texto-tab); border-color: var(--linea-tab); border-radius: 999px; }
+header.encabezado button[data-cambiar-tema]:hover { background: rgb(var(--slate-200)); }
+header.encabezado #estado-conexion { background: rgb(var(--slate-100)); color: var(--suave-tab) !important; }
+header.encabezado #usuario { color: var(--texto-tab); }
+header.encabezado #usuario:hover { background: var(--cian-cl); }
+header.encabezado #avatar-iniciales { background: var(--cian); color: #000; }
+.utec-logo { display: inline-flex; line-height: 0; flex-shrink: 0; }
+.utec-logo img { height: 27px; width: auto; }
+.u-neg { display: none; }
+html.dark .u-pos { display: none; }
+html.dark .u-neg { display: block; }
+.logo-carrera { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; }
+.sep { width: 1px; align-self: stretch; min-height: 34px; background: var(--linea-tab); margin: 0 .2rem; flex-shrink: 0; }
+@media (max-width: 520px) {
+  header.encabezado p.text-xs, #pantalla-login .barra-login small { display: none; }
+  .utec-logo img { height: 22px; } .logo-carrera { width: 32px; height: 32px; } .sep { min-height: 28px; }
+}
+/* La barra inferior del celular también en blanco / negro */
+nav.fixed { background: #fff !important; border-top: 3px solid var(--cian); }
+html.dark nav.fixed { background: #000 !important; }
+nav.fixed .nav-link[aria-current="page"] .nav-pill { background: var(--cian); }
+nav.fixed .nav-link[aria-current="page"] { color: var(--cian-texto); }
+
+/* ---------- Botones y campos en píldora ---------- */
+button:not(#reservas-raiz button):not(.nav-link):not([class*="rounded-full"]):not([class*="rounded-md"]),
+a.rounded-lg[class*="bg-marca-500"] { border-radius: 999px; }
+button[class*="bg-marca-500"], a[class*="bg-marca-500"] { font-weight: 600; }
+button[class*="bg-marca-500"]:not([class*="text-"]) { color: #000; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select { border-radius: 22px; padding-left: 1rem; }
+textarea { border-radius: 14px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--cian); outline-offset: 0; border-color: var(--cian); box-shadow: none; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--rojo-utec); outline-offset: 2px; }
+/* Tarjetas */
+.rounded-xl, .rounded-2xl { border-radius: 14px; }
+.border-slate-200 { border-color: var(--linea-tab); }
+
+/* ---------- Ventanas: hoja inferior en el celular ---------- */
+dialog { border-radius: 16px; }
+dialog[open] { animation: lh-aparecer .18s ease-out; }
+@keyframes lh-aparecer { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes lh-subir { from { transform: translateY(100%); } to { transform: none; } }
+@media (max-width: 700px) {
+  dialog[open]:not(#modal-cuenta-fija) {
+    margin: auto 0 0 0; width: 100% !important; max-width: none !important; max-height: 92vh;
+    border-radius: 16px 16px 0 0; animation: lh-subir .22s ease-out;
+  }
+  dialog[open]::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--linea-tab); margin: .55rem auto 0; }
+}
+@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none !important; } }
+
+/* ---------- Ingreso ---------- */
+#pantalla-login { background: #fff !important; }
+html.dark #pantalla-login { background: #000 !important; }
+#pantalla-login::before { content: ""; position: fixed; right: -20vmin; bottom: -16vmin; width: 96vmin; height: 99vmin;
+  background: url(icons/utec-marca.png) no-repeat center / contain; opacity: .05; pointer-events: none; }
+html.dark #pantalla-login::before { filter: brightness(0) invert(1); opacity: .025; }
+#pantalla-login > * { position: relative; }
+#pantalla-login .barra-login {
+  background: #fff; border-bottom: 3px solid var(--cian); padding: .6rem 1rem; padding-top: calc(.6rem + env(safe-area-inset-top));
+  display: flex; align-items: center; gap: .6rem;
+}
+html.dark #pantalla-login .barra-login { background: #000; }
+#pantalla-login .barra-login h1 { font-size: 1.1rem; font-weight: 700; line-height: 1.15; }
+#pantalla-login .barra-login small { display: block; color: var(--suave-tab); font-size: .72rem; }
+#pantalla-login .barra-login [data-cambiar-tema] { margin-left: auto; background: rgb(var(--slate-100)); color: var(--texto-tab); border-radius: 999px; }
+#pantalla-login form {
+  background: rgb(var(--superficie)); border: 1px solid var(--linea-tab); border-top: 6px solid var(--rojo-utec);
+  border-radius: 14px; padding: 1.4rem 1.25rem !important; margin-top: 1.5rem;
+}
+#pantalla-login .login-logo { display: flex; justify-content: center; margin: 1.5rem auto 0; }
+#pantalla-login .login-logo img { height: 96px; width: auto; }
+html.dark #pantalla-login .login-logo { background: #fff; border-radius: 14px; padding: .8rem 1rem; }
+html.dark #pantalla-login .login-logo .u-pos { display: block; }
+#pantalla-login .login-logo .u-neg { display: none !important; }
+#pantalla-login h2.titulo-login { font-size: 1.3rem; font-weight: 700; margin: 0 0 .2rem; }
