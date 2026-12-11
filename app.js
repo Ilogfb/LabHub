@@ -507,6 +507,7 @@ async function cargarDatos() {
       aplicarRol();
       mostrarVista();
       window.cargarReservas?.();   // si reservas.js todavía no cargó, se encarga él al iniciar
+      window.cargarPedidos?.();
       return;
     }
     const [insumos, movimientos] = await Promise.all([
@@ -531,6 +532,7 @@ async function cargarDatos() {
     estado.equipos = equipos;
     await fotos.firmar([...insumos, ...equipos].map((x) => x.foto_path && fotos.mini(x.foto_path))).catch(() => {});
     renderTodo();
+    window.cargarPedidos?.();
     if (modalRollos?.open) pintarRollos();
     if (vistaActual() === 'reportes') cargarReporte();
   } catch (err) {
@@ -1342,6 +1344,17 @@ const componentesDe = (id) => estado.equipos.filter((x) => x.conjunto_id === id)
 // Valor total del conjunto en pesos (lo que está en US$ se convierte al tipo de cambio vigente).
 const valorConjunto = (e) => (e.valor_compra == null && e.valor_componentes == null ? null : (e.valor_compra_uyu ?? convertir(e.valor_compra, e.moneda_valor) ?? 0) + (e.valor_componentes || 0));
 
+// Plazo de devolución (como en TAB): faltan N días / se devuelve hoy / vencido hace N días
+function chipPlazo(e) {
+  if (e.estado !== 'Prestado' || !e.prestamo_id || !e.prestamo_hasta) return '';
+  const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  const d = Math.round((new Date(`${String(e.prestamo_hasta).slice(0, 10)}T00:00:00Z`) - new Date(`${hoy}T00:00:00Z`)) / 864e5);
+  if (e.vencido || d < 0) return `<span class="plazo vencido">Vencido hace ${Math.abs(d) === 1 ? '1 día' : `${Math.abs(d)} días`}</span>`;
+  if (d === 0) return '<span class="plazo pronto">Se devuelve hoy</span>';
+  if (d === 1) return '<span class="plazo pronto">Se devuelve mañana</span>';
+  return `<span class="plazo ok">Faltan ${d} días</span>`;
+}
+
 function filaEquipo(e) {
   const st = ESTILO_EQUIPO[e.estado] || ESTILO_EQUIPO['De baja'];
   const datos2 = [e.categoria, e.marca_modelo, e.ubicacion && `📍 ${e.ubicacion}`].filter(Boolean).map(esc).join(' · ');
@@ -1370,6 +1383,7 @@ function filaEquipo(e) {
         ${prestamo}
       </div>
       <div class="flex shrink-0 items-center gap-2">
+        ${chipPlazo(e)}
         <span class="rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${st.badge}">${esc(e.estado)}</span>
         ${accion}
         <button type="button" data-editar-equipo="${e.id}" data-solo-admin class="rounded-lg px-2.5 py-1.5 text-sm font-medium text-marca-700 hover:bg-marca-50">Editar</button>
@@ -1380,7 +1394,7 @@ function filaEquipo(e) {
 function filaComponente(c) {
   const st = ESTILO_EQUIPO[c.estado] || ESTILO_EQUIPO['De baja'];
   return `
-    <li class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-slate-50/70 py-2 pl-8 pr-4 sm:pl-14 ${c.estado === 'De baja' ? 'opacity-60' : ''}">
+    <li class="comp-fila flex flex-wrap items-center gap-x-3 gap-y-1 bg-slate-50/70 py-2 pl-8 pr-4 sm:pl-14 ${c.estado === 'De baja' ? 'opacity-60' : ''}">
       <span class="text-slate-300" aria-hidden="true">└</span>
       ${c.foto_path ? miniatura(c.foto_path, 'h-9 w-9') : ''}
       <div class="min-w-0 flex-1 basis-40">
@@ -2668,13 +2682,14 @@ let sesionActiva = false;
 function mostrarLogin() {
   sesionActiva = false;
   estado.usuario = null;
+  verComoRol = null;
   estado.conectados = [];
   cuentaObligatoria = '';
   if (modalCuenta.open) modalCuenta.close();
   if (canal) { sb.removeChannel(canal); canal = null; }
   $('#usuario').classList.replace('flex', 'hidden');
   $('#pantalla-login').classList.replace('hidden', 'flex');
-  setTimeout(() => $('#l-email').focus(), 50);
+  window.mostrarElegirLab?.();
 }
 
 async function iniciarApp(sesion, motivo = '') {
@@ -2701,6 +2716,8 @@ async function iniciarApp(sesion, motivo = '') {
   await cargarDatos();
 
   const perfil = miPerfil();
+  const nombreLab = window.nombreLab?.(perfil?.laboratorio_id);
+  if (nombreLab) $('#header-lab').textContent = `${nombreLab} · UTEC`;
   $('#c-responsable').value = leerLocal('responsable') || perfil?.nombre || '';
   datos.actualizarPerfil(estado.usuario.id, { ultimo_acceso: new Date().toISOString() }).catch(() => {});
   conectarEventos();
@@ -2867,9 +2884,12 @@ const ROLES = {
   docente:     { texto: 'Docente',       estilo: 'bg-violet-50 text-violet-800 ring-1 ring-violet-200' },
   estudiante:  { texto: 'Estudiante',    estilo: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200' },
 };
+let verComoRol = null;   // vista previa de otro rol (solo administradores; solo cambia lo que se ve, no los permisos)
+function rolReal() { return miPerfil()?.rol || ''; }
 function miRol() {
   const p = miPerfil();
   if (!p) return '';
+  if (verComoRol && p.activo !== false && p.rol === 'admin') return verComoRol;
   if (p.activo === false) return 'inactivo';
   return p.rol || 'admin';   // sin la migración de roles (base vieja), todos pueden todo como antes
 }
@@ -2925,16 +2945,76 @@ function renderRoles() {
         : `<select data-rol-usuario="${p.id}" aria-label="Rol de ${esc(p.nombre || p.email)}" class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" ${p.activo === false ? 'disabled' : ''}>
             ${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${p.rol === k ? 'selected' : ''}>${v.texto}</option>`).join('')}
           </select>
+          <button type="button" data-eliminar-usuario="${p.id}" title="Eliminar usuario" class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">Eliminar</button>
+          <button type="button" data-ver-como="${p.id}" title="Ver la app como ${esc(ROLES[p.rol]?.texto || 'este rol')}" class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-marca-700 hover:bg-marca-50 ${p.activo === false ? 'hidden' : ''}">Ver como</button>
           <button type="button" data-activar-usuario="${p.id}" data-activo="${p.activo === false ? 'no' : 'si'}" class="rounded-lg px-2.5 py-1.5 text-xs font-semibold ${p.activo === false ? 'text-emerald-700 hover:bg-emerald-50' : 'text-red-700 hover:bg-red-50'}">${p.activo === false ? 'Reactivar' : 'Desactivar'}</button>`}
     </li>`;
   }).join('');
 }
+// "Ver como": el administrador mira la app con el rol de otra persona (solo la pantalla; la base sigue con sus permisos)
+function aplicarVerComo(rol) {
+  verComoRol = rol && rol !== 'admin' ? rol : null;
+  const b = $('#banner-vista');
+  b.classList.toggle('hidden', !verComoRol);
+  b.classList.toggle('flex', !!verComoRol);
+  if (verComoRol) $('#banner-vista-rol').textContent = ROLES[verComoRol]?.texto || verComoRol;
+  aplicarRol();
+  mostrarVista();
+  cargarDatos();
+}
+$('#banner-vista-volver').addEventListener('click', () => aplicarVerComo(null));
 document.addEventListener('click', (ev) => {
+  const vc = ev.target.closest('[data-ver-como]');
+  if (vc) {
+    const p = estado.perfiles.find((x) => x.id === vc.dataset.verComo);
+    modalRoles.close();
+    aplicarVerComo(p?.rol);
+    return;
+  }
+  const del = ev.target.closest('[data-eliminar-usuario]');
+  if (del) return pedirEliminarUsuario(del.dataset.eliminarUsuario);
   if (!ev.target.closest('[data-abrir-roles]')) return;
   if (modalCuenta.open && !cuentaObligatoria) modalCuenta.close();
   renderRoles();
   modalRoles.showModal();
 });
+// Eliminar un usuario (solo administradores): hay que escribir su correo para confirmar
+function pedirEliminarUsuario(id) {
+  const p = estado.perfiles.find((x) => x.id === id);
+  if (!p || id === estado.usuario?.id) return;
+  const d = document.createElement('dialog');
+  d.className = 'w-[min(26rem,calc(100vw-2rem))] rounded-2xl border-0 bg-superficie p-5 text-slate-800 shadow-xl';
+  d.innerHTML = `
+    <h3 class="mb-1 text-lg font-semibold">Eliminar usuario</h3>
+    <p class="mb-3 text-sm text-slate-600">Se borra la cuenta de <strong>${esc(p.nombre || p.email)}</strong> y sus reservas y pedidos. Sus movimientos y préstamos quedan en el historial. No se puede deshacer.</p>
+    <form method="dialog" class="grid gap-3">
+      <label class="text-sm">Para confirmar, escribí su correo: <span class="font-mono text-xs">${esc(p.email)}</span>
+        <input name="c" autocomplete="off" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"></label>
+      <p class="hidden text-sm font-medium text-red-700" data-err></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-no class="rounded-lg border border-slate-300 px-4 py-2 text-sm">Cancelar</button>
+        <button type="submit" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white">Eliminar</button>
+      </div>
+    </form>`;
+  document.body.append(d);
+  d.addEventListener('close', () => d.remove());
+  d.querySelector('[data-no]').onclick = () => d.close();
+  d.querySelector('form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const err = d.querySelector('[data-err]');
+    if (String(new FormData(ev.currentTarget).get('c')).trim().toLowerCase() !== String(p.email).toLowerCase()) {
+      err.textContent = 'El correo no coincide.'; err.classList.remove('hidden'); return;
+    }
+    const { error } = await sb.rpc('eliminar_usuario', { p_usuario: id });
+    if (error) {
+      const m = String(error.message);
+      err.textContent = m.includes('ULTIMO_ADMIN') ? 'No se puede eliminar al último administrador.' : m.includes('NO_A_SI_MISMO') ? 'No podés eliminar tu propia cuenta.' : m.includes('SOLO_ADMIN') ? 'Solo un administrador puede eliminar usuarios.' : 'No se pudo eliminar. ' + m;
+      err.classList.remove('hidden'); return;
+    }
+    d.close(); toast('Usuario eliminado.'); await cargarDatos(); renderRoles();
+  });
+  d.showModal();
+}
 $$('[data-cerrar]', modalRoles).forEach((b) => b.addEventListener('click', () => modalRoles.close()));
 
 function renderRevision() {
@@ -3096,3 +3176,20 @@ $('#inv-resultado').addEventListener('click', async (ev) => {
   if (!b) return;
   try { await navigator.clipboard.writeText(b.dataset.copiar); b.textContent = 'Copiada'; } catch { b.textContent = 'Copiala a mano'; }
 });
+
+// Equipos: lista o tarjetas (se recuerda la elección en este dispositivo)
+(() => {
+  const ul = $('#lista-equipos');
+  const aplicar = (modo) => {
+    ul.classList.toggle('tarjetas', modo === 'tarjetas');
+    document.querySelectorAll('#eq-vista [data-eqvista]').forEach((b) => b.classList.toggle('on', b.dataset.eqvista === modo));
+  };
+  let modo = 'lista';
+  try { modo = localStorage.getItem('eqvista') === 'tarjetas' ? 'tarjetas' : 'lista'; } catch {}
+  aplicar(modo);
+  $('#eq-vista')?.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-eqvista]'); if (!b) return;
+    try { localStorage.setItem('eqvista', b.dataset.eqvista); } catch {}
+    aplicar(b.dataset.eqvista);
+  });
+})();

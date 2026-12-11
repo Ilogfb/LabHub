@@ -111,3 +111,60 @@ html.dark #pantalla-login .login-logo { background: #fff; border-radius: 14px; p
 html.dark #pantalla-login .login-logo .u-pos { display: block; }
 #pantalla-login .login-logo .u-neg { display: none !important; }
 #pantalla-login h2.titulo-login { font-size: 1.3rem; font-weight: 700; margin: 0 0 .2rem; }
+
+/* ---------- Elegir laboratorio ---------- */
+#paso-lab .lab-card {
+  display: flex; align-items: center; gap: .8rem; width: 100%; padding: .85rem 1rem; text-align: left; cursor: pointer;
+  background: rgb(var(--superficie)); color: var(--texto-tab); font-weight: 400; border: 1px solid var(--linea-tab);
+  border-left: 6px solid var(--rojo-utec); border-radius: 14px !important; transition: transform .12s, box-shadow .12s, border-color .12s;
+}
+#paso-lab .lab-card:hover { border-color: var(--cian); border-left-color: var(--rojo-utec); box-shadow: 0 8px 22px rgba(0, 120, 170, .2); transform: translateY(-2px); }
+html.dark #paso-lab .lab-card:hover { box-shadow: 0 8px 22px rgba(0, 0, 0, .5); }
+#paso-lab .lab-card strong { font-size: 1rem; font-weight: 600; }
+@media (max-width: 520px) { #pantalla-login .barra-login small { display: none; } }
+
+/* ---------- Estados y plazos (colores institucionales UTEC, como en TAB) ---------- */
+:root { --e-verde: #86BB4C; --e-amar: #F6CA21; --e-nar: #DE7A27; --e-rojo: #DF2B31; --e-azul: #184897; }
+html.dark { --e-azul: #3f70d8; }
+.pill { display: inline-flex; align-items: center; gap: .4rem; font-size: .76rem; font-weight: 700; padding: .2rem .65rem .2rem .55rem; border-radius: 999px; white-space: nowrap; background: rgb(var(--slate-200)); color: var(--texto-tab); }
+.pill::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; }
+.pill.verde { background: var(--e-verde); color: #000; } .pill.amar { background: var(--e-amar); color: #000; }
+.pill.nar { background: var(--e-nar); color: #000; } .pill.rojo { background: var(--e-rojo); color: #fff; }
+.pill.azul { background: var(--e-azul); color: #fff; } .pill.gris { background: rgb(var(--slate-200)); color: var(--suave-tab); }
+.plazo { font-weight: 700; font-size: .8rem; padding: .22rem .65rem; border-radius: 999px; white-space: nowrap; }
+.plazo.ok { background: #e6f2d8; color: #2c7a0b; } .plazo.pronto { background: var(--e-nar); color: #000; } .plazo.vencido { background: var(--e-rojo); color: #fff; }
+html.dark .plazo.ok { background: #1b2a11; color: #9ad36a; }
+
+/* Interruptor tipo TAB (Reservas | Pedir equipos) */
+.alterna { display: inline-flex; background: rgb(var(--slate-100)); border-radius: 25px; padding: 3px; }
+.alterna button { background: none; color: var(--suave-tab); padding: .4rem 1rem; border-radius: 22px !important; font-size: .85rem; font-weight: 500; }
+.alterna button:hover { color: var(--texto-tab); }
+.alterna button.on { background: rgb(var(--superficie)); color: var(--cian-texto); box-shadow: 0 1px 3px rgba(0, 60, 90, .15); font-weight: 600; }
+.alterna .cuenta { background: var(--rojo-utec); color: #fff; border-radius: 999px; font-size: .7rem; padding: .05rem .45rem; margin-left: .3rem; font-weight: 700; }
+.alterna .cuenta.hidden { display: none; }
+
+/* Tarjetas de equipo (como los libros de TAB): lomo amarillo con el código y datos */
+.grilla-eq { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: .9rem; }
+.eq-card { display: grid; grid-template-columns: 66px 1fr; overflow: hidden; background: rgb(var(--superficie)); border: 1px solid var(--linea-tab); border-radius: 14px; transition: transform .12s, box-shadow .12s, border-color .12s; }
+.eq-card:hover { border-color: var(--cian); box-shadow: 0 8px 22px rgba(0, 120, 170, .2); transform: translateY(-2px); }
+html.dark .eq-card:hover { box-shadow: 0 8px 22px rgba(0, 0, 0, .5); }
+.eq-card .lomo { background: var(--rojo-utec); color: #fff; border-top: 6px solid var(--cian); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: .5rem .2rem; line-height: 1; }
+.eq-card .lomo small { font-size: .7rem; font-weight: 700; letter-spacing: 1px; opacity: .9; }
+.eq-card .lomo b { font-size: 1.2rem; font-weight: 700; margin-top: .2rem; word-break: break-all; text-align: center; }
+.eq-card .datos { padding: .8rem 1rem; display: flex; flex-direction: column; gap: .35rem; min-width: 0; }
+.eq-card h4 { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.28; }
+.eq-card .sub { margin: 0; font-size: .8rem; color: var(--suave-tab); }
+.eq-card .pie { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: auto; padding-top: .3rem; }
+@media (max-width: 700px) {
+  .grilla-eq { display: block; background: rgb(var(--superficie)); border: 1px solid var(--linea-tab); border-radius: 14px; overflow: hidden; }
+  .eq-card { display: block; border: 0; border-bottom: 1px solid var(--linea-tab); border-radius: 0; transform: none !important; box-shadow: none !important; }
+  .eq-card:last-child { border-bottom: 0; }
+  .eq-card .lomo { display: none; }
+  .eq-card .datos { padding: .65rem .9rem; }
+}
+
+/* Equipos en tarjetas */
+#lista-equipos.tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .8rem; padding: .8rem; }
+#lista-equipos.tarjetas > li { border: 1px solid var(--linea-tab); border-radius: 14px; border-top: 5px solid var(--cian); padding: .8rem 1rem; background: rgb(var(--superficie)); transition: box-shadow .12s, border-color .12s; align-content: start; }
+#lista-equipos.tarjetas > li:hover { border-color: var(--cian); box-shadow: 0 8px 22px rgba(0, 120, 170, .2); }
+#lista-equipos.tarjetas > li.comp-fila { display: none; }

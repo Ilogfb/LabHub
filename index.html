@@ -74,7 +74,7 @@
         <img class="logo-carrera" src="icons/carrera-ilog.png" alt="Carrera de Logística" width="40" height="40">
         <div class="min-w-0 leading-tight md:hidden xl:block">
           <h1 class="truncate text-base font-semibold text-white">LabHub</h1>
-          <p class="truncate text-xs text-white/80">Laboratorio de Logística · ITRSO · UTEC</p>
+          <p id="header-lab" class="truncate text-xs text-white/80">Laboratorio de Logística · ITRSO · UTEC</p>
         </div>
       </div>
 
@@ -108,6 +108,10 @@
   <main class="mx-auto max-w-6xl px-4 pb-28 pt-5 md:pb-10 tactil:pb-28">
 
     <!-- Aviso de instalación: solo en celular, fuera de la app instalada -->
+    <div id="banner-vista" class="hidden items-center justify-center gap-3 bg-amber-100 px-4 py-2 text-sm text-amber-900">
+      <span>Estás viendo LabHub como <strong id="banner-vista-rol"></strong> (solo es una vista previa).</span>
+      <button id="banner-vista-volver" type="button" class="rounded-full border border-amber-700 px-3 py-0.5 font-semibold hover:bg-amber-200">Volver a mi vista</button>
+    </div>
     <div id="aviso-rol" class="mb-4 hidden items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"></div>
     <div id="aviso-instalar" class="mb-4 hidden print:!hidden items-start gap-3 rounded-xl border border-marca-200 bg-marca-50 p-3 text-sm md:hidden">
       <img src="icons/icon-192.png" alt="" class="h-10 w-10 shrink-0 rounded-lg" />
@@ -352,6 +356,7 @@
             <option value="">Todas las categorías</option>
           </select>
         </div>
+        <div id="eq-vista" class="alterna mx-4 mt-3" role="tablist"><button type="button" data-eqvista="lista" class="on">Lista</button><button type="button" data-eqvista="tarjetas">Tarjetas</button></div>
         <ul id="lista-equipos" class="divide-y divide-slate-100"></ul>
       </div>
     </section>
@@ -399,7 +404,14 @@
     </section>
 
     <!-- ============ VISTA: REPORTES ============ -->
-    <section data-vista="reservas" class="hidden"><div id="reservas-raiz"></div></section>
+    <section data-vista="reservas" class="hidden">
+      <div id="res-pestanas" class="alterna mb-4" role="tablist">
+        <button type="button" data-pest="turnos" class="on" role="tab">Reservas</button>
+        <button type="button" data-pest="pedidos" role="tab">Pedir equipos <span id="ped-cuenta" class="cuenta hidden"></span></button>
+      </div>
+      <div id="reservas-raiz"></div>
+      <div id="pedidos-raiz" class="hidden"></div>
+    </section>
 
     <section data-vista="reportes" class="hidden">
       <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -1252,6 +1264,17 @@
       </button>
     </div>
     <picture class="login-logo"><img class="u-pos" src="icons/utec-login.png" alt="UTEC Universidad Tecnológica" width="130" height="91"></picture>
+    <!-- Paso 1: elegir el laboratorio -->
+    <div id="paso-lab" class="mx-auto mt-6 w-full max-w-sm px-4">
+      <h2 class="titulo-login">Elegí tu laboratorio</h2>
+      <p class="text-sm text-slate-600">Entrá al laboratorio donde reservás o trabajás.</p>
+      <div id="lab-lista" class="mt-4 space-y-3"></div>
+      <p class="mt-3 rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-center text-xs text-slate-500">Próximamente: más laboratorios de UTEC</p>
+    </div>
+    <div id="barra-lab" class="mx-auto mt-5 hidden w-full max-w-sm items-center justify-between gap-2 px-4 text-sm">
+      <span class="min-w-0 truncate"><span class="text-slate-500">Laboratorio:</span> <strong id="lab-elegido"></strong></span>
+      <button id="btn-cambiar-lab" type="button" class="shrink-0 font-medium text-marca-700 hover:underline">Cambiar</button>
+    </div>
     <form id="form-login" class="mx-auto mt-8 hidden w-full max-w-sm space-y-4 px-4" novalidate>
       <div>
         <label for="l-email" class="mb-1 block text-sm font-medium">Correo</label>
@@ -1316,6 +1339,7 @@
   <div id="tooltip-grafico" role="tooltip" class="pointer-events-none fixed left-0 top-0 z-50 hidden max-w-[16rem] rounded-lg bg-tinta px-2.5 py-1.5 text-xs leading-snug text-white shadow-lg"></div>
   <script src="app.js"></script>
   <script src="reservas.js"></script>
+  <script src="pedidos.js"></script>
   <script src="ingreso.js"></script>
 </body>
 </html>

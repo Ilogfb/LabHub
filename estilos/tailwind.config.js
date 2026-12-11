@@ -4,7 +4,7 @@
 const tonos = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 const paleta = (n) => Object.fromEntries(tonos.map((t) => [t, `rgb(var(--${n}-${t}) / <alpha-value>)`]));
 module.exports = {
-  content: ['./index.html', './app.js'],
+  content: ['./index.html', './app.js', './reservas.js', './pedidos.js', './ingreso.js'],
   theme: { extend: {
     // Celulares y tabletas (pantalla táctil sin mouse): siempre con la barra de abajo, también en horizontal.
     screens: { tactil: { raw: '(hover: none) and (pointer: coarse)' } },

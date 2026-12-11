@@ -92,6 +92,26 @@ La función `gcal-sync` (`supabase/functions/gcal-sync/`) crea el evento al conf
 3. En Supabase → *Edge Functions → Secrets*: `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_CALENDAR_ID`, `WEBHOOK_SECRET`. **La clave JSON nunca va al repositorio.**
 4. Desplegar `gcal-sync` y crear un *Database Webhook* sobre `public.reservas` (Insert y Update) que la llame con el encabezado `x-webhook-secret`.
 
+## Pedidos de equipos
+Además de reservar turnos, cualquier persona con cuenta puede **pedir un equipo prestado por varios días** (hasta 30) desde *Reservas → Pedir equipos*.
+
+1. La persona elige el equipo, las fechas de retiro y devolución y el motivo.
+2. Un **administrador o asistente** (otra persona, nunca quien pidió) aprueba o rechaza (el rechazo lleva motivo). Si el equipo ya está comprometido en esas fechas, la base no deja aprobar.
+3. Un **administrador, asistente o becario** registra la entrega: se crea el préstamo del equipo y queda *Prestado*.
+4. Al registrar la devolución del préstamo, el pedido pasa a *Devuelto*.
+
+En *Mis pedidos* se ve el plazo: "Faltan N días", "Se devuelve hoy" o "Vencido hace N días". Las reglas viven en `supabase/14-pedidos-y-usuarios.sql`.
+
+## Varios laboratorios
+Hay **una sola base** y cada fila lleva su `laboratorio_id`. Antes de ingresar se elige el laboratorio (hoy solo *Laboratorio de Logística*); esa elección viaja en el pedido del código y queda en el perfil. Políticas restrictivas (`lab_aislado`) hacen que cada persona vea solo lo de su laboratorio.
+
+Para agregar un laboratorio: `insert into laboratorios (id, nombre, subtitulo, orden) values (...)` (se crea solo su configuración de reservas).
+
+**Limitaciones conocidas (resolver antes de sumar un 2.º laboratorio):** las funciones de administración (`es_admin()`, etc.) son globales, o sea que un administrador lo es en todos los laboratorios; y los índices únicos de nombre/código de insumos, equipos y rollos son globales. Falta además acotarlos por laboratorio.
+
+## Ver como y eliminar usuarios
+En *Usuarios y roles* (solo administrador): **Ver como** muestra la pantalla con el rol de esa persona para comprobar qué ve (es una vista previa; la base sigue usando los permisos reales) y **Eliminar** borra la cuenta y sus reservas y pedidos tras escribir su correo. No se puede eliminar al último administrador ni la propia cuenta.
+
 ## Modo oscuro
 
 - Botón de luna/sol en el encabezado para cambiar entre claro y oscuro. En **Mi cuenta → Apariencia** se elige Automático (sigue al celular o la PC), Claro u Oscuro. Se recuerda en cada dispositivo.

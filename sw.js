@@ -1,7 +1,7 @@
 // Service worker: guarda la "cáscara" de la app para que abra rápido.
 // Los datos (Supabase) siempre se piden en vivo: nunca se muestra stock viejo.
-const CACHE = 'insumos-web-v25';
-const CASCARA = ['./', 'index.html', 'app.js', 'reservas.js', 'ingreso.js', 'config.js', 'styles.css', 'tema-tab.css', 'manifest.webmanifest',
+const CACHE = 'insumos-web-v27';
+const CASCARA = ['./', 'index.html', 'app.js', 'reservas.js', 'pedidos.js', 'ingreso.js', 'config.js', 'styles.css', 'tema-tab.css', 'manifest.webmanifest',
   'vendor/supabase.js', 'vendor/qrcode.js', 'icons/icon-192.png', 'icons/utec-logo.png', 'icons/utec-logo-neg.png', 'icons/utec-login.png', 'icons/carrera-ilog.png', 'icons/utec-marca.png'];
 
 self.addEventListener('install', (ev) => {
