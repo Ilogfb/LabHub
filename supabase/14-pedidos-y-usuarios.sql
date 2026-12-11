@@ -83,8 +83,18 @@ begin
     then raise exception 'EQUIPO_NO_PEDIBLE'; end if;
   if exists (select 1 from public.pedidos where equipo_id = p_equipo_id and solicitante_id = auth.uid()
                 and estado in ('solicitado', 'aprobado')) then raise exception 'PEDIDO_REPETIDO'; end if;
-  insert into public.pedidos (equipo_id, solicitante_id, fecha_desde, fecha_hasta, motivo)
-  values (p_equipo_id, auth.uid(), p_desde, p_hasta, trim(p_motivo)) returning id into nuevo;
+  -- Administrador y asistente no esperan aprobación (igual que sus reservas), pero no se superponen con otro pedido
+  if public.aprueba_reservas() then
+    if exists (select 1 from public.pedidos o where o.equipo_id = p_equipo_id and o.estado in ('aprobado', 'entregado')
+          and o.fecha_desde <= p_hasta and o.fecha_hasta >= p_desde
+          and not exists (select 1 from public.prestamos pr where pr.id = o.prestamo_id and pr.estado = 'Devuelto'))
+      then raise exception 'EQUIPO_RESERVADO'; end if;
+    insert into public.pedidos (equipo_id, solicitante_id, fecha_desde, fecha_hasta, motivo, estado, resuelto_por, resuelto_en)
+    values (p_equipo_id, auth.uid(), p_desde, p_hasta, trim(p_motivo), 'aprobado', auth.uid(), now()) returning id into nuevo;
+  else
+    insert into public.pedidos (equipo_id, solicitante_id, fecha_desde, fecha_hasta, motivo)
+    values (p_equipo_id, auth.uid(), p_desde, p_hasta, trim(p_motivo)) returning id into nuevo;
+  end if;
   return nuevo;
 end; $$;
 
